@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- iPhone PWA Full-Screen Meta Tags & SVG App Icon -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shlok ERP" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1f44'/%3E%3Ctext x='50' y='64' font-family='Arial,sans-serif' font-size='44' font-weight='800' fill='%23ffffff' text-anchor='middle'%3ESE%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1f44'/%3E%3Ctext x='50' y='64' font-family='Arial,sans-serif' font-size='44' font-weight='800' fill='%23ffffff' text-anchor='middle'%3ESE%3C/text%3E%3C/svg%3E" />
+  <title>Shlok Enterprises — Business & Billing ERP</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- QRCode.js for UPI QR Codes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- html2canvas for Thermal Receipt PNG Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* Print Rules */
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      body.printing-thermal #print-area { width: auto !important; max-width: 100% !important; }
+    }
+
+    /* Dark-Navy Corner Brackets for UPI QR Code */
+    .qr-frame { position: relative; display: inline-flex; padding: 8px; background: #fff; }
+    .qr-frame::before, .qr-frame::after, .qr-frame-inner::before, .qr-frame-inner::after {
+      content: ""; position: absolute; width: 16px; height: 16px; border-color: #0b1f44; border-style: solid;
+    }
+    .qr-frame::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 5px; }
+    .qr-frame::after { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 5px; }
+    .qr-frame-inner::before { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 5px; }
+    .qr-frame-inner::after { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 5px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col w-64 bg-slate-900 text-slate-200 fixed inset-y-0 left-0 z-30 shadow-xl">
+      <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
+          <i class="fa-solid fa-store"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="sidebar-biz-name" class="font-bold text-white text-sm truncate">SHLOK ENTERPRISES</h1>
+          <p id="sidebar-staff-badge" class="text-xs text-slate-400 truncate">Admin • Igatpuri</p>
+        </div>
+      </div>
+      <nav id="desktop-nav" class="flex-1 overflow-y-auto py-4 px-3 space-y-1"></nav>
+      <div class="p-4 border-t border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Offline Ready</span>
+        <button onclick="openLockScreen()" class="text-slate-300 hover:text-white transition" title="Lock / Switch Staff">
+          <i class="fa-solid fa-lock"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Slide-out Drawer -->
+    <div id="mobile-drawer-backdrop" onclick="toggleMobileDrawer(false)" class="fixed inset-0 bg-slate-900/60 z-40 hidden lg:hidden"></div>
+    <aside id="mobile-drawer" class="fixed inset-y-0 left-0 w-72 bg-slate-900 text-slate-200 z-50 transform -translate-x-full transition-transform duration-200 ease-in-out flex flex-col lg:hidden shadow-2xl">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold">
+            <i class="fa-solid fa-store"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="drawer-biz-name" class="font-bold text-white text-sm truncate">SHLOK ENTERPRISES</h2>
+            <p id="drawer-staff-badge" class="text-xs text-slate-400 truncate">Admin</p>
+          </div>
+        </div>
+        <button onclick="toggleMobileDrawer(false)" class="p-2 text-slate-400 hover:text-white rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <nav id="mobile-drawer-nav" class="flex-1 overflow-y-auto py-3 px-3 space-y-1"></nav>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 flex flex-col lg:pl-64 min-w-0 pb-20 lg:pb-6">
+
+      <!-- Sticky Top Header -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2 shadow-xs">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileDrawer(true)" class="lg:hidden p-2 -ml-1 text-slate-600 hover:bg-slate-100 rounded-xl">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">Dashboard</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block truncate">SHLOK ENTERPRISES</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Bluetooth Printer Status Pill -->
+          <button onclick="openBluetoothModal()" id="header-bt-pill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition" title="Bluetooth Thermal Printer">
+            <i class="fa-brands fa-bluetooth-b text-blue-600"></i>
+            <span id="header-bt-text" class="hidden sm:inline">EZO Printer</span>
+            <span id="header-bt-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          </button>
+
+          <!-- EN / मराठी Toggle -->
+          <button onclick="toggleLanguage()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-language text-sm"></i>
+            <span id="lang-label">मराठी</span>
+          </button>
+
+          <!-- Lock / Switch Staff -->
+          <button onclick="openLockScreen()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-user-shield text-indigo-600"></i>
+            <span id="header-staff-name" class="hidden sm:inline">Admin</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Main Content Area -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5"></main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex items-center justify-around px-1 py-1.5 shadow-lg">
+      <button onclick="navigate('dashboard')" data-bnav="dashboard" class="bnav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[11px] font-medium text-slate-500">
+        <i class="fa-solid fa-chart-pie text-base mb-0.5"></i>
+        <span data-i18n="nav_dashboard">Dashboard</span>
+      </button>
+      <button onclick="navigate('billing')" data-bnav="billing" class="bnav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[11px] font-medium text-slate-500">
+        <i class="fa-solid fa-file-invoice text-base mb-0.5"></i>
+        <span data-i18n="nav_billing">Billing</span>
+      </button>
+      <button onclick="navigate('stock')" data-bnav="stock" class="bnav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[11px] font-medium text-slate-500">
+        <i class="fa-solid fa-boxes-stacked text-base mb-0.5"></i>
+        <span data-i18n="nav_stock">Stock</span>
+      </button>
+      <button onclick="navigate('customers')" data-bnav="customers" class="bnav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[11px] font-medium text-slate-500">
+        <i class="fa-solid fa-users text-base mb-0.5"></i>
+        <span data-i18n="nav_customers">Customers</span>
+      </button>
+      <button onclick="toggleMobileDrawer(true)" class="flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[11px] font-medium text-slate-500">
+        <i class="fa-solid fa-ellipsis text-base mb-0.5"></i>
+        <span data-i18n="nav_more">More</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== GENERIC MODAL ==================== -->
+  <div id="app-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-900/60 overflow-y-auto">
+    <div id="app-modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="modal-title" class="font-bold text-slate-900 text-sm sm:text-base">Modal</h3>
+        <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-4 sm:p-5 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h4 id="confirm-title" class="font-bold text-slate-900">Confirm</h4>
+          <p id="confirm-msg" class="text-sm text-slate-600 mt-0.5">Are you sure?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="resolveConfirm(false)" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+        <button onclick="resolveConfirm(true)" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PIN LOCK OVERLAY ==================== -->
+  <div id="pin-overlay" class="fixed inset-0 z-50 hidden bg-slate-900/95 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs p-6 text-center space-y-5">
+      <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl mx-auto shadow-lg">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div>
+        <h3 class="font-bold text-slate-900 text-lg" id="pin-biz-name">SHLOK ENTERPRISES</h3>
+        <p class="text-xs text-slate-500 mt-1">Enter 4-Digit Staff PIN</p>
+        <p class="text-[11px] text-indigo-600 font-medium mt-1 bg-indigo-50 py-1 px-2 rounded-lg inline-block">Default Admin PIN: 1234</p>
+      </div>
+      <div class="flex justify-center gap-3 py-1" id="pin-dots">
+        <div class="w-3.5 h-3.5 rounded-full border-2 border-slate-300"></div>
+        <div class="w-3.5 h-3.5 rounded-full border-2 border-slate-300"></div>
+        <div class="w-3.5 h-3.5 rounded-full border-2 border-slate-300"></div>
+        <div class="w-3.5 h-3.5 rounded-full border-2 border-slate-300"></div>
+      </div>
+      <p id="pin-error" class="text-xs text-rose-600 font-semibold h-4"></p>
+      <div class="grid grid-cols-3 gap-2.5">
+        <button onclick="pinInput('1')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">1</button>
+        <button onclick="pinInput('2')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">2</button>
+        <button onclick="pinInput('3')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">3</button>
+        <button onclick="pinInput('4')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">4</button>
+        <button onclick="pinInput('5')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">5</button>
+        <button onclick="pinInput('6')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">6</button>
+        <button onclick="pinInput('7')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">7</button>
+        <button onclick="pinInput('8')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">8</button>
+        <button onclick="pinInput('9')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">9</button>
+        <button onclick="pinClear()" class="py-3 rounded-2xl bg-rose-50 text-rose-600 font-semibold text-sm">Clear</button>
+        <button onclick="pinInput('0')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">0</button>
+        <button onclick="pinBackspace()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-lg"><i class="fa-solid fa-delete-left"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] space-y-2 pointer-events-none"></div>
+
+  <!-- ==================== PRINT AREA ==================== -->
+  <div id="print-area" class="hidden print:block"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. TRANSLATIONS (ENGLISH + MARATHI)
+      // =======================================================================
+      const I18N = {
+        en: {
+          nav_dashboard: 'Dashboard',
+          nav_billing: 'Billing / Invoice',
+          nav_stock: 'Stock Management',
+          nav_customers: 'Customers',
+          nav_payments: 'Payments & Udhari',
+          nav_purchases: 'Purchases (VBL)',
+          nav_expenses: 'Expenses',
+          nav_reports: 'Reports & Excel',
+          nav_products: 'Products Master',
+          nav_staff: 'Staff & Security',
+          nav_settings: 'Settings & Backup',
+          nav_more: 'More',
+          kpi_today_sales: "Today's Sales",
+          kpi_month_sales: 'Monthly Sales',
+          kpi_total_profit: 'Net Profit',
+          kpi_outstanding: 'Total Outstanding',
+          kpi_cash: 'Cash in Hand',
+          kpi_low_stock: 'Low Stock Alerts',
+          qa_new_bill: '+ New Bill',
+          qa_payment: '+ Receive Payment',
+          qa_purchase: '+ Add Purchase',
+          qa_expense: '+ Add Expense',
+          sales_vs_exp: 'Sales vs Expenses (Last 7 Days)',
+          save: 'Save',
+          cancel: 'Cancel',
+          search: 'Search...',
+          export_excel: 'Export Excel (.csv)',
+          print_pdf: 'Print / Save PDF',
+          whatsapp_share: 'WhatsApp'
+        },
+        mr: {
+          nav_dashboard: 'डॅशबोर्ड',
+          nav_billing: 'बिलिंग / इनव्हॉइस',
+          nav_stock: 'स्टॉक व्यवस्थापन',
+          nav_customers: 'ग्राहक (खरेदीदार)',
+          nav_payments: 'पेमेंट आणि उधारी',
+          nav_purchases: 'खरेदी (Purchase)',
+          nav_expenses: 'खर्च (Expenses)',
+          nav_reports: 'रिपोर्ट्स आणि एक्सेल',
+          nav_products: 'प्रॉडक्ट्स मास्टर',
+          nav_staff: 'स्टाफ आणि सुरक्षा',
+          nav_settings: 'सेटिंग्ज आणि बॅकअप',
+          nav_more: 'अधिक',
+          kpi_today_sales: 'आजची विक्री',
+          kpi_month_sales: 'मासिक विक्री',
+          kpi_total_profit: 'एकूण नफा',
+          kpi_outstanding: 'एकूण उधारी (येणे)',
+          kpi_cash: 'हातातील रोख (Cash)',
+          kpi_low_stock: 'कमी स्टॉक अलर्ट',
+          qa_new_bill: '+ नवीन बिल',
+          qa_payment: '+ पेमेंट जमा',
+          qa_purchase: '+ खरेदी नोंद',
+          qa_expense: '+ खर्च नोंद',
+          sales_vs_exp: 'विक्री विरुद्ध खर्च (मागील ७ दिवस)',
+          save: 'जतन करा',
+          cancel: 'रद्द करा',
+          search: 'शोधा...',
+          export_excel: 'एक्सेल डाउनलोड (.csv)',
+          print_pdf: 'प्रिंट / PDF सेव्ह',
+          whatsapp_share: 'व्हॉट्सॲप'
+        }
+      };
+
+      const t = (key) => (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+      const todayStr = () => new Date().toISOString().split('T')[0];
+      const uid = (p) => (p || 'id') + '_' + Math.random().toString(36).slice(2, 9);
+      const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const fmtRs = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      function formatInvoiceDate(iso) {
+        if (!iso) return '';
+        const d = new Date(iso + 'T00:00:00');
+        if (isNaN(d.getTime())) return iso;
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
+      }
+
+      // =======================================================================
+      // 2. FRESH START DATA (0 STOCK, ZERO SAMPLE TRANSACTIONS)
+      // =======================================================================
+      const STORAGE_KEY = 'shlok_erp_fresh_v5';
+
+      function getFreshData() {
+        return {
+          settings: {
+            businessName: 'SHLOK ENTERPRISES',
+            address: '04, Near Godavari Sankul, Ten Lakdi, Igatpuri, Nashik, Maharashtra 422403',
+            phone: '7249277769',
+            gstin: '27BCJPG7565G1ZB',
+            fssai: '11526028000025',
+            stateCode: '27 (Maharashtra)',
+            upiId: '7249277769@ptsbi',
+            pinLockEnabled: false,
+            openingCash: 0
+          },
+          products: [
+            { id: 'p1', name: 'Sting Energy 250ml PET (30 Rs20)', hsn: '22029999', unit: 'Box', gst: 40, mrp: 600, purchaseRate: 481, wholesaleRate: 500, retailRate: 520, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 10 },
+            { id: 'p2', name: 'Nimbooz Jeera Fizz 400ml PET (30 Rs20)', hsn: '22021010', unit: 'Box', gst: 40, mrp: 600, purchaseRate: 476, wholesaleRate: 495, retailRate: 515, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 10 },
+            { id: 'p3', name: 'Pepsi Cola MDC 400ml PET (30 Rs20)', hsn: '22021010', unit: 'Box', gst: 40, mrp: 600, purchaseRate: 486, wholesaleRate: 505, retailRate: 525, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 10 },
+            { id: 'p4', name: 'Pepsi Cola MDC 750ml PET (24 Rs40)', hsn: '22021010', unit: 'Box', gst: 40, mrp: 960, purchaseRate: 729, wholesaleRate: 760, retailRate: 790, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 10 },
+            { id: 'p5', name: 'CB Milk Coffee 180ml PET (24 Rs30)', hsn: '22029999', unit: 'Box', gst: 5, mrp: 720, purchaseRate: 591, wholesaleRate: 620, retailRate: 650, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 5 },
+            { id: 'p6', name: 'CB Milk Chocolate 180ml PET (24 Rs30)', hsn: '22029999', unit: 'Box', gst: 5, mrp: 720, purchaseRate: 591, wholesaleRate: 620, retailRate: 650, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 5 },
+            { id: 'p7', name: 'CB Milk Kesar Badam 180ml PET (30 Rs20)', hsn: '22029999', unit: 'Box', gst: 5, mrp: 600, purchaseRate: 506, wholesaleRate: 530, retailRate: 550, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 5 },
+            { id: 'p8', name: 'Aquafina 1.0L PET (12 Rs20)', hsn: '22011010', unit: 'Box', gst: 5, mrp: 240, purchaseRate: 116, wholesaleRate: 130, retailRate: 145, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 20 },
+            { id: 'p9', name: 'Evervess Tonic Water 300ml Can (24 Rs60)', hsn: '22021010', unit: 'Box', gst: 40, mrp: 1440, purchaseRate: 1005, wholesaleRate: 1080, retailRate: 1150, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 5 },
+            { id: 'p10', name: 'Sting Classic 180ml Can (30 Rs30)', hsn: '22029999', unit: 'Box', gst: 40, mrp: 900, purchaseRate: 565, wholesaleRate: 600, retailRate: 640, openingStock: 0, purchaseStock: 0, salesStock: 0, returnStock: 0, lowStockAlert: 5 }
+          ],
+          customers: [],
+          suppliers: [
+            { id: 'sup_vbl', name: 'Varun Beverages Limited', mobile: '', gstin: '27AAACV2678L1ZS', openingBalance: 0 }
+          ],
+          invoices: [],
+          purchases: [],
+          expenses: [],
+          payments: [],
+          staff: [
+            { id: 'st1', name: 'Admin (Owner)', role: 'Admin', pin: '1234', permissions: { dashboard: true, billing: true, stock: true, customers: true, payments: true, purchases: true, expenses: true, reports: true, products: true, staff: true, settings: true } },
+            { id: 'st2', name: 'Billing Staff', role: 'Staff', pin: '2222', permissions: { dashboard: true, billing: true, stock: true, customers: true, payments: true, purchases: false, expenses: false, reports: false, products: false, staff: false, settings: false } }
+          ]
+        };
+      }
+
+      function loadStateData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.settings && Array.isArray(parsed.products)) {
+              return { ...getFreshData(), ...parsed };
+            }
+          }
+        } catch (e) {}
+        return getFreshData();
+      }
+
+      const state = {
+        lang: 'en',
+        activeTab: 'dashboard',
+        currentStaffId: 'st1',
+        data: loadStateData(),
+        billCart: [],
+        editingInvoiceId: null,
+        editMeta: null,
+        purchaseCart: [],
+        purchaseRateMode: 'inc',
+        btPaperWidth: localStorage.getItem('shlok_bt_width') || '58',
+        reportTab: 'sales',
+        reportFilter: 'all',
+        paymentTab: 'dues'
+      };
+
+      function saveData(toastMsg) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch (e) {}
+        renderApp();
+        if (toastMsg) showToast(toastMsg, 'success');
+      }
+
+      // =======================================================================
+      // 3. CALCULATIONS
+      // =======================================================================
+      function getClosingStock(p) {
+        return Number(p.openingStock || 0) + Number(p.purchaseStock || 0) - Number(p.salesStock || 0) + Number(p.returnStock || 0);
+      }
+
+      function getCustomerBalance(custId) {
+        const c = state.data.customers.find(x => x.id === custId);
+        if (!c) return 0;
+        const invDue = state.data.invoices.filter(i => i.customerId === custId).reduce((s, i) => s + Number(i.pendingAmount || 0), 0);
+        const paid = state.data.payments.filter(p => p.type === 'Customer' && p.partyId === custId).reduce((s, p) => s + Number(p.amount || 0), 0);
+        return Number(c.openingBalance || 0) + invDue - paid;
+      }
+
+      function getSupplierBalance(supId) {
+        const s = state.data.suppliers.find(x => x.id === supId);
+        if (!s) return 0;
+        const purDue = state.data.purchases.filter(p => p.supplierId === supId).reduce((sum, p) => sum + Number(p.pendingAmount || 0), 0);
+        const paid = state.data.payments.filter(p => p.type === 'Supplier' && p.partyId === supId).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+        return Number(s.openingBalance || 0) + purDue - paid;
+      }
+
+      function getKPIs() {
+        const today = todayStr();
+        const month = today.slice(0, 7);
+        const todaySales = state.data.invoices.filter(i => i.date === today).reduce((s, i) => s + Number(i.grandTotal || 0), 0);
+        const monthlySales = state.data.invoices.filter(i => (i.date || '').startsWith(month)).reduce((s, i) => s + Number(i.grandTotal || 0), 0);
+
+        let grossProfit = 0;
+        state.data.invoices.forEach(inv => {
+          (inv.items || []).forEach(it => {
+            grossProfit += Number(it.taxable || 0) - (Number(it.purchaseRate || 0) * Number(it.qty || 0));
+          });
+        });
+        const totalExp = state.data.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const totalProfit = grossProfit - totalExp;
+        const totalOutstanding = state.data.customers.reduce((s, c) => s + Math.max(0, getCustomerBalance(c.id)), 0);
+
+        const cashIn = Number(state.data.settings.openingCash || 0)
+          + state.data.invoices.filter(i => i.paymentMode === 'Cash' || i.paymentMode === 'Partial').reduce((s, i) => s + Number(i.paidAmount || 0), 0)
+          + state.data.payments.filter(p => p.type === 'Customer' && p.mode === 'Cash').reduce((s, p) => s + Number(p.amount || 0), 0);
+        const cashOut = state.data.payments.filter(p => p.type === 'Supplier' && p.mode === 'Cash').reduce((s, p) => s + Number(p.amount || 0), 0)
+          + state.data.purchases.filter(p => p.mode === 'Cash').reduce((s, p) => s + Number(p.paidAmount || 0), 0)
+          + state.data.expenses.filter(e => e.mode === 'Cash').reduce((s, e) => s + Number(e.amount || 0), 0);
+        const cashInHand = cashIn - cashOut;
+
+        const lowStockItems = state.data.products.filter(p => getClosingStock(p) <= Number(p.lowStockAlert || 10));
+        return { todaySales, monthlySales, totalProfit, totalOutstanding, cashInHand, lowStockItems };
+      }
+
+      function getCurrentStaff() {
+        return state.data.staff.find(s => s.id === state.currentStaffId) || state.data.staff[0];
+      }
+
+      function hasPerm(mod) {
+        const st = getCurrentStaff();
+        if (!st || st.role === 'Admin') return true;
+        return !!(st.permissions && st.permissions[mod]);
+      }
+
+      // =======================================================================
+      // 4. BLUETOOTH THERMAL PRINTER ENGINE (WEB BLUETOOTH + ESC/POS)
+      // =======================================================================
+      const BT_SERVICES = [
+        '000018f0-0000-1000-8000-00805f9b34fb',
+        'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+        '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+        '0000ff00-0000-1000-8000-00805f9b34fb',
+        '0000ae30-0000-1000-8000-00805f9b34fb',
+        '0000fee7-0000-1000-8000-00805f9b34fb'
+      ];
+      const btPrinter = { device: null, characteristic: null, name: '', connected: false, policyBlocked: false };
+
+      function updateBluetoothUI() {
+        const pill = document.getElementById('header-bt-pill');
+        const txt = document.getElementById('header-bt-text');
+        const dot = document.getElementById('header-bt-dot');
+        const mStatus = document.getElementById('bt-modal-status');
+        if (btPrinter.connected) {
+          if (pill) pill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200';
+          if (txt) txt.textContent = btPrinter.name || 'Connected';
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          if (mStatus) mStatus.innerHTML = `<span class="text-sm font-bold text-emerald-700">Connected: ${btPrinter.name}</span>`;
+        } else {
+          if (pill) pill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200';
+          if (txt) txt.textContent = 'EZO Printer';
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          if (mStatus) mStatus.innerHTML = `<span class="text-sm font-bold text-slate-500">Not Connected</span>`;
+        }
+      }
+
+      window.setBtPaperWidth = function (w) {
+        state.btPaperWidth = String(w) === '80' ? '80' : '58';
+        try { localStorage.setItem('shlok_bt_width', state.btPaperWidth); } catch (e) {}
+        if (document.getElementById('bt-modal-status')) openBluetoothModal();
+      };
+
+      window.connectBluetoothPrinter = async function () {
+        if (!navigator.bluetooth) {
+          showToast('Use Chrome/Edge or iPhone Bluefy for Direct Bluetooth, or Download Receipt Image.', 'info');
+          openBluetoothModal();
+          return false;
+        }
+        try {
+          showToast('Scanning for Bluetooth printers...', 'info');
+          const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BT_SERVICES });
+          const server = await device.gatt.connect();
+          const services = await server.getPrimaryServices();
+          let writeChar = null;
+          for (const svc of services) {
+            const chars = await svc.getCharacteristics();
+            for (const ch of chars) {
+              if (ch.properties.writeWithoutResponse || ch.properties.write) { writeChar = ch; break; }
+            }
+            if (writeChar) break;
+          }
+          if (!writeChar) { showToast('No printable Bluetooth service found.', 'error'); return false; }
+          btPrinter.device = device;
+          btPrinter.characteristic = writeChar;
+          btPrinter.name = device.name || 'EZO Thermal Printer';
+          btPrinter.connected = true;
+          btPrinter.policyBlocked = false;
+          device.addEventListener('gattserverdisconnected', () => {
+            btPrinter.connected = false;
+            btPrinter.characteristic = null;
+            updateBluetoothUI();
+          });
+          updateBluetoothUI();
+          showToast('Connected to ' + btPrinter.name, 'success');
+          return true;
+        } catch (err) {
+          if (err && (err.name === 'SecurityError' || /permissions policy|disallowed/i.test(err.message || ''))) {
+            btPrinter.policyBlocked = true;
+            updateBluetoothUI();
+            showToast('Preview blocks Bluetooth. Open your Netlify link in Chrome/Edge or iPhone Bluefy.', 'info');
+            openBluetoothModal();
+            return false;
+          }
+          if (err && err.name !== 'NotFoundError') showToast('Bluetooth error: ' + (err.message || err), 'error');
+          return false;
+        }
+      };
+
+      window.disconnectBluetoothPrinter = function () {
+        try { if (btPrinter.device && btPrinter.device.gatt.connected) btPrinter.device.gatt.disconnect(); } catch (e) {}
+        btPrinter.connected = false;
+        btPrinter.characteristic = null;
+        updateBluetoothUI();
+        if (document.getElementById('bt-modal-status')) openBluetoothModal();
+      };
+
+      async function sendEscPos(bytes) {
+        if (!btPrinter.connected || !btPrinter.characteristic) {
+          const ok = await window.connectBluetoothPrinter();
+          if (!ok) return false;
+        }
+        const ch = btPrinter.characteristic;
+        for (let i = 0; i < bytes.length; i += 100) {
+          const chunk = bytes.slice(i, i + 100);
+          if (ch.properties.writeWithoutResponse) await ch.writeValueWithoutResponse(chunk);
+          else await ch.writeValue(chunk);
+          await new Promise(r => setTimeout(r, 25));
+        }
+        return true;
+      }
+
+      function buildEscPosReceipt(inv, widthMm) {
+        const cols = String(widthMm) === '80' ? 48 : 32;
+        const s = state.data.settings;
+        const enc = new TextEncoder();
+        const out = [];
+        const push = (...a) => out.push(...a);
+        const text = (str) => push(...enc.encode(str + '\n'));
+        const line = (ch = '-') => text(ch.repeat(cols));
+        const lr = (l, r) => {
+          const ls = String(l), rs = String(r);
+          text(ls.slice(0, Math.max(1, cols - rs.length - 1)) + ' '.repeat(Math.max(1, cols - ls.length - rs.length)) + rs);
+        };
+
+        let taxable = 0, cgst = 0, sgst = 0, cess = 0;
+        (inv.items || []).forEach(it => {
+          const tx = Number(it.taxable || 0);
+          const g = inv.isGst ? Number(it.gst || 0) : 0;
+          taxable += tx;
+          if (g === 40) { cgst += tx * 0.14; sgst += tx * 0.14; cess += tx * 0.12; }
+          else if (g > 0) { cgst += tx * (g / 200); sgst += tx * (g / 200); }
+        });
+        const totalPay = Number(inv.grandTotal || 0) + Number(inv.previousBalance || 0);
+        const netDue = Math.max(0, totalPay - Number(inv.paidAmount || 0));
+
+        push(0x1b, 0x40, 0x1b, 0x61, 0x01, 0x1b, 0x45, 0x01);
+        text(inv.isGst ? 'TAX INVOICE' : 'CASH MEMO');
+        text((s.businessName || 'SHLOK ENTERPRISES').toUpperCase());
+        push(0x1b, 0x45, 0x00);
+        text(s.address || '');
+        text('GSTIN: ' + (s.gstin || ''));
+        text('FSSAI: ' + (s.fssai || ''));
+        text('Mobile: ' + (s.phone || ''));
+        line('=');
+        push(0x1b, 0x61, 0x00);
+        lr('Inv: ' + inv.invoiceNo, formatInvoiceDate(inv.date));
+        text('Bill To: ' + inv.customerName);
+        line('-');
+        (inv.items || []).forEach(it => {
+          push(0x1b, 0x45, 0x01); text(it.name); push(0x1b, 0x45, 0x00);
+          lr(`${it.qty} Box x ${fmtRs(it.rate)}`, fmtRs(it.taxable));
+        });
+        line('-');
+        lr('Taxable:', fmtRs(taxable));
+        lr('CGST/SGST:', `${fmtRs(cgst)}/${fmtRs(sgst)}`);
+        if (cess > 0) lr('Comp. Cess:', fmtRs(cess));
+        line('=');
+        push(0x1b, 0x45, 0x01);
+        lr('TOTAL PAYABLE:', 'Rs.' + fmtRs(totalPay));
+        push(0x1b, 0x45, 0x00);
+        lr('Paid Today:', 'Rs.' + fmtRs(inv.paidAmount));
+        lr('Net Balance:', 'Rs.' + fmtRs(netDue));
+        line('=');
+        push(0x1b, 0x61, 0x01);
+        text('UPI: ' + (s.upiId || ''));
+        text('Thank you for your business!');
+        push(0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x41, 0x03);
+        return new Uint8Array(out);
+      }
+
+      window.printInvoiceBluetooth = async function (invId, widthMm) {
+        const inv = state.data.invoices.find(i => i.id === invId);
+        if (!inv) return;
+        const ok = await sendEscPos(buildEscPosReceipt(inv, widthMm || state.btPaperWidth));
+        if (ok) showToast('Sent to Bluetooth Printer!', 'success');
+      };
+
+      window.testBluetoothPrint = async function () {
+        const enc = new TextEncoder();
+        const bytes = new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x01, ...enc.encode('SHLOK ENTERPRISES\nBLUETOOTH TEST OK!\nPaper: ' + state.btPaperWidth + 'mm\n\n\n'), 0x1d, 0x56, 0x41, 0x03]);
+        const ok = await sendEscPos(bytes);
+        if (ok) showToast('Test Print Sent!', 'success');
+      };
+
+      window.openBluetoothModal = function () {
+        const is58 = state.btPaperWidth === '58';
+        openModal('Bluetooth Thermal Printer (EZO / ESC-POS)', `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-xs text-slate-500">Status</p>
+                <div id="bt-modal-status"></div>
+              </div>
+              ${btPrinter.connected
+                ? `<button onclick="disconnectBluetoothPrinter()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Disconnect</button>`
+                : `<button onclick="connectBluetoothPrinter().then(ok => { if(ok) openBluetoothModal(); })" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold"><i class="fa-brands fa-bluetooth-b mr-1"></i> Connect Printer</button>`
+              }
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="setBtPaperWidth('58')" class="p-3 rounded-xl border text-left ${is58 ? 'bg-blue-50 border-blue-500 text-blue-900' : 'bg-white border-slate-200'}">
+                <div class="font-bold text-sm">58mm (2 inch)</div>
+                <div class="text-[11px] opacity-75">Default for EZO Mini Printer</div>
+              </button>
+              <button onclick="setBtPaperWidth('80')" class="p-3 rounded-xl border text-left ${!is58 ? 'bg-blue-50 border-blue-500 text-blue-900' : 'bg-white border-slate-200'}">
+                <div class="font-bold text-sm">80mm (3 inch)</div>
+                <div class="text-[11px] opacity-75">Counter Thermal Printer</div>
+              </button>
+            </div>
+            <button onclick="testBluetoothPrint()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold"><i class="fa-solid fa-print mr-1.5"></i> Test Print</button>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+              <strong>iPhone Tip:</strong> Safari does not allow Web Bluetooth. For direct EZO Bluetooth print on iPhone, open your Netlify link in the free <strong>Bluefy</strong> browser, OR use <strong>Download Receipt Image (iPhone EZO)</strong> inside any Thermal Bill.
+            </div>
+          </div>
+        `, 'max-w-lg');
+        updateBluetoothUI();
+      };
+
+      // =======================================================================
+      // 5. NAVIGATION, TOASTS, MODALS & PIN LOCK
+      // =======================================================================
+      const NAV_ITEMS = [
+        { id: 'dashboard', icon: 'fa-chart-pie', key: 'nav_dashboard' },
+        { id: 'billing', icon: 'fa-file-invoice', key: 'nav_billing' },
+        { id: 'stock', icon: 'fa-boxes-stacked', key: 'nav_stock' },
+        { id: 'customers', icon: 'fa-users', key: 'nav_customers' },
+        { id: 'payments', icon: 'fa-indian-rupee-sign', key: 'nav_payments' },
+        { id: 'purchases', icon: 'fa-truck-ramp-box', key: 'nav_purchases' },
+        { id: 'expenses', icon: 'fa-wallet', key: 'nav_expenses' },
+        { id: 'reports', icon: 'fa-file-excel', key: 'nav_reports' },
+        { id: 'products', icon: 'fa-tags', key: 'nav_products' },
+        { id: 'staff', icon: 'fa-user-shield', key: 'nav_staff' },
+        { id: 'settings', icon: 'fa-gear', key: 'nav_settings' }
+      ];
+
+      function renderNav() {
+        const s = state.data.settings;
+        const st = getCurrentStaff();
+        document.getElementById('sidebar-biz-name').textContent = s.businessName;
+        document.getElementById('drawer-biz-name').textContent = s.businessName;
+        document.getElementById('pin-biz-name').textContent = s.businessName;
+        document.getElementById('sidebar-staff-badge').textContent = st.name;
+        document.getElementById('drawer-staff-badge').textContent = st.name;
+        document.getElementById('header-staff-name').textContent = st.name.split(' ')[0];
+        document.getElementById('lang-label').textContent = state.lang === 'en' ? 'मराठी' : 'English';
+
+        const html = NAV_ITEMS.filter(n => hasPerm(n.id)).map(n => `
+          <button onclick="navigate('${n.id}'); toggleMobileDrawer(false);"
+            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+              state.activeTab === n.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+            }">
+            <i class="fa-solid ${n.icon} w-5 text-center"></i>
+            <span class="truncate">${t(n.key)}</span>
+          </button>
+        `).join('');
+        document.getElementById('desktop-nav').innerHTML = html;
+        document.getElementById('mobile-drawer-nav').innerHTML = html;
+
+        document.querySelectorAll('.bnav-btn').forEach(btn => {
+          const active = btn.getAttribute('data-bnav') === state.activeTab;
+          btn.className = `bnav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[11px] font-medium ${active ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500'}`;
+        });
+        document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+
+        const cur = NAV_ITEMS.find(n => n.id === state.activeTab);
+        document.getElementById('page-title').textContent = cur ? t(cur.key) : 'Dashboard';
+        document.getElementById('page-subtitle').textContent = `${s.businessName} • ${formatInvoiceDate(todayStr())}`;
+      }
+
+      window.navigate = function (tab) {
+        if (!hasPerm(tab)) { showToast('Access restricted for this role.', 'error'); return; }
+        state.activeTab = tab;
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      window.toggleMobileDrawer = function (open) {
+        document.getElementById('mobile-drawer').classList.toggle('-translate-x-full', !open);
+        document.getElementById('mobile-drawer-backdrop').classList.toggle('hidden', !open);
+      };
+
+      window.toggleLanguage = function () {
+        state.lang = state.lang === 'en' ? 'mr' : 'en';
+        renderApp();
+      };
+
+      function showToast(msg, type = 'success') {
+        const c = document.getElementById('toast-container');
+        const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-indigo-600' : 'bg-emerald-600';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-white text-sm font-semibold flex items-center gap-2 ${bg}`;
+        el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${msg}</span>`;
+        c.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      function openModal(title, bodyHtml, maxW = 'max-w-2xl') {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = bodyHtml;
+        document.getElementById('app-modal-box').className = `bg-white rounded-2xl shadow-2xl w-full ${maxW} max-h-[92vh] flex flex-col overflow-hidden`;
+        const m = document.getElementById('app-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      window.closeModal = function () {
+        const m = document.getElementById('app-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+
+      let confirmCb = null;
+      function showConfirm(title, msg) {
+        return new Promise(res => {
+          confirmCb = res;
+          document.getElementById('confirm-title').textContent = title;
+          document.getElementById('confirm-msg').textContent = msg;
+          const m = document.getElementById('confirm-modal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        });
+      }
+      window.resolveConfirm = function (val) {
+        const m = document.getElementById('confirm-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        if (confirmCb) confirmCb(val);
+      };
+
+      let pinVal = '';
+      window.openLockScreen = function () {
+        pinVal = '';
+        updatePinDots();
+        document.getElementById('pin-error').textContent = '';
+        document.getElementById('pin-overlay').classList.remove('hidden');
+      };
+      function updatePinDots() {
+        Array.from(document.getElementById('pin-dots').children).forEach((d, i) => {
+          d.className = i < pinVal.length ? 'w-3.5 h-3.5 rounded-full bg-indigo-600 border-2 border-indigo-600' : 'w-3.5 h-3.5 rounded-full border-2 border-slate-300';
+        });
+      }
+      window.pinInput = function (digit) {
+        if (pinVal.length >= 4) return;
+        pinVal += digit;
+        updatePinDots();
+        if (pinVal.length === 4) {
+          const st = state.data.staff.find(x => x.pin === pinVal);
+          if (st) {
+            state.currentStaffId = st.id;
+            document.getElementById('pin-overlay').classList.add('hidden');
+            if (!hasPerm(state.activeTab)) state.activeTab = 'dashboard';
+            renderApp();
+            showToast('Welcome, ' + st.name);
+          } else {
+            document.getElementById('pin-error').textContent = 'Wrong PIN. Default: 1234';
+            setTimeout(() => { pinVal = ''; updatePinDots(); }, 400);
+          }
+        }
+      };
+      window.pinClear = function () { pinVal = ''; updatePinDots(); };
+      window.pinBackspace = function () { pinVal = pinVal.slice(0, -1); updatePinDots(); };
+
+      // =======================================================================
+      // 6. MODULE 1: DASHBOARD
+      // =======================================================================
+      function renderDashboard() {
+        const k = getKPIs();
+        const days = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(Date.now() - i * 86400000);
+          const iso = d.toISOString().split('T')[0];
+          days.push({
+            label: d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+            sales: state.data.invoices.filter(x => x.date === iso).reduce((s, x) => s + Number(x.grandTotal || 0), 0),
+            exp: state.data.expenses.filter(x => x.date === iso).reduce((s, x) => s + Number(x.amount || 0), 0)
+          });
+        }
+        const maxV = Math.max(1000, ...days.map(d => Math.max(d.sales, d.exp)));
+
+        return `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <button onclick="navigate('billing')" class="p-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-xs flex items-center justify-center gap-2"><i class="fa-solid fa-file-invoice"></i> ${t('qa_new_bill')}</button>
+            <button onclick="openPaymentModal('Customer')" class="p-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-xs flex items-center justify-center gap-2"><i class="fa-solid fa-indian-rupee-sign"></i> ${t('qa_payment')}</button>
+            <button onclick="navigate('purchases')" class="p-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-xs flex items-center justify-center gap-2"><i class="fa-solid fa-truck-ramp-box"></i> ${t('qa_purchase')}</button>
+            <button onclick="openExpenseModal()" class="p-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-xs flex items-center justify-center gap-2"><i class="fa-solid fa-wallet"></i> ${t('qa_expense')}</button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            ${kpiCard(t('kpi_today_sales'), fmt(k.todaySales), 'fa-bolt', 'indigo')}
+            ${kpiCard(t('kpi_month_sales'), fmt(k.monthlySales), 'fa-calendar-check', 'blue')}
+            ${kpiCard(t('kpi_total_profit'), fmt(k.totalProfit), 'fa-arrow-trend-up', k.totalProfit >= 0 ? 'emerald' : 'rose')}
+            ${kpiCard(t('kpi_outstanding'), fmt(k.totalOutstanding), 'fa-hand-holding-dollar', 'amber')}
+            ${kpiCard(t('kpi_cash'), fmt(k.cashInHand), 'fa-money-bill-wave', 'teal')}
+            ${kpiCard(t('kpi_low_stock'), k.lowStockItems.length + ' Items', 'fa-triangle-exclamation', k.lowStockItems.length > 0 ? 'rose' : 'emerald')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 text-sm">${t('sales_vs_exp')}</h3>
+                <div class="flex items-center gap-3 text-xs">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span> Sales</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-rose-400"></span> Expenses</span>
+                </div>
+              </div>
+              <div class="h-44 flex items-end justify-between gap-2 pt-4">
+                ${days.map(d => `
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full flex items-end justify-center gap-1 h-32">
+                      <div class="w-3 sm:w-5 bg-indigo-500 rounded-t-md" style="height:${Math.max(4, Math.round((d.sales / maxV) * 125))}px" title="Sales: ${fmt(d.sales)}"></div>
+                      <div class="w-3 sm:w-5 bg-rose-400 rounded-t-md" style="height:${Math.max(4, Math.round((d.exp / maxV) * 125))}px" title="Exp: ${fmt(d.exp)}"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-500">${d.label}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-slate-900 text-sm"><i class="fa-solid fa-bell text-rose-500 mr-1"></i> Low Stock (${k.lowStockItems.length})</h3>
+                <button onclick="navigate('stock')" class="text-xs font-bold text-indigo-600 hover:underline">Update Stock</button>
+              </div>
+              <div class="space-y-2 max-h-48 overflow-y-auto">
+                ${k.lowStockItems.slice(0, 6).map(p => `
+                  <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-xs text-slate-800 truncate">${p.name}</p>
+                      <p class="text-[11px] text-rose-600">Stock: ${getClosingStock(p)} ${p.unit}</p>
+                    </div>
+                    <button onclick="openEditOpeningStock('${p.id}')" class="px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 text-[11px] font-bold shrink-0">Edit</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function kpiCard(label, val, icon, color) {
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-${color}-50 text-${color}-600 flex items-center justify-center text-lg shrink-0"><i class="fa-solid ${icon}"></i></div>
+            <div class="min-w-0">
+              <p class="text-xs text-slate-500 truncate">${label}</p>
+              <p class="text-lg font-extrabold text-slate-900 truncate">${val}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      // =======================================================================
+      // 7. MODULE 2: STOCK MANAGEMENT
+      // =======================================================================
+      function renderStock() {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <input type="text" oninput="filterTable('stock-tbody', this.value)" placeholder="${t('search')}" class="flex-1 min-w-[200px] max-w-sm px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none" />
+            <button onclick="openReturnStockModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs">
+              <i class="fa-solid fa-rotate-left mr-1.5"></i> Return Stock Entry
+            </button>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="p-3">Product</th>
+                  <th class="p-3 text-right">Opening</th>
+                  <th class="p-3 text-right text-emerald-600">Purchase (+)</th>
+                  <th class="p-3 text-right text-rose-600">Sales (-)</th>
+                  <th class="p-3 text-right text-indigo-600">Return (+)</th>
+                  <th class="p-3 text-right font-bold text-slate-900">Closing</th>
+                  <th class="p-3 text-center">Edit Opening</th>
+                </tr>
+              </thead>
+              <tbody id="stock-tbody" class="divide-y divide-slate-100">
+                ${state.data.products.map(p => {
+                  const cs = getClosingStock(p);
+                  return `
+                    <tr class="hover:bg-slate-50">
+                      <td class="p-3 font-semibold text-slate-800">${p.name}</td>
+                      <td class="p-3 text-right">${p.openingStock}</td>
+                      <td class="p-3 text-right text-emerald-600">+${p.purchaseStock}</td>
+                      <td class="p-3 text-right text-rose-600">-${p.salesStock}</td>
+                      <td class="p-3 text-right text-indigo-600">+${p.returnStock}</td>
+                      <td class="p-3 text-right font-extrabold ${cs <= 0 ? 'text-rose-600' : 'text-slate-900'}">${cs}</td>
+                      <td class="p-3 text-center">
+                        <button onclick="openEditOpeningStock('${p.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Edit</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      window.openEditOpeningStock = function (pid) {
+        const p = state.data.products.find(x => x.id === pid);
+        if (!p) return;
+        openModal('Update Opening Stock', `
+          <form onsubmit="saveOpeningStock(event, '${p.id}')" class="space-y-4">
+            <p class="text-sm font-bold text-slate-800">${p.name}</p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Stock (${p.unit})</label>
+              <input type="number" id="edit-open-qty" value="${p.openingStock}" min="0" required class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-semibold">${t('cancel')}</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">${t('save')}</button>
+            </div>
+          </form>
+        `, 'max-w-sm');
+      };
+
+      window.saveOpeningStock = function (e, pid) {
+        e.preventDefault();
+        const p = state.data.products.find(x => x.id === pid);
+        if (!p) return;
+        p.openingStock = Number(document.getElementById('edit-open-qty').value || 0);
+        closeModal();
+        saveData('Opening stock updated!');
+      };
+
+      window.openReturnStockModal = function () {
+        openModal('Sales Return Stock (+)', `
+          <form onsubmit="saveReturnStock(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Product</label>
+              <select id="ret-prod" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                ${state.data.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Return Quantity (Box)</label>
+              <input type="number" id="ret-qty" value="1" min="1" required class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-semibold">${t('cancel')}</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">${t('save')}</button>
+            </div>
+          </form>
+        `, 'max-w-sm');
+      };
+
+      window.saveReturnStock = function (e) {
+        e.preventDefault();
+        const p = state.data.products.find(x => x.id === document.getElementById('ret-prod').value);
+        if (!p) return;
+        p.returnStock = Number(p.returnStock || 0) + Number(document.getElementById('ret-qty').value || 0);
+        closeModal();
+        saveData('Return stock added!');
+      };
+
+      // =======================================================================
+      // 8. MODULE 3: BILLING / INVOICE (CREATE, EDIT, DELETE, A4 PDF, THERMAL)
+      // =======================================================================
+      function renderBilling() {
+        const meta = state.editMeta || {};
+        const editingInv = state.editingInvoiceId ? state.data.invoices.find(i => i.id === state.editingInvoiceId) : null;
+        const custOpts = state.data.customers.length === 0
+          ? `<option value="">-- Add a Customer First --</option>`
+          : state.data.customers.map(c => `<option value="${c.id}" ${meta.customerId === c.id ? 'selected' : ''}>${c.name} (${c.type})</option>`).join('');
+        const prodOpts = state.data.products.map(p => `<option value="${p.id}">${p.name} (Stock: ${getClosingStock(p)})</option>`).join('');
+
+        let subTotal = 0, totalDisc = 0, totalGst = 0, grandTotal = 0;
+        state.billCart.forEach(it => {
+          const base = Number(it.qty) * Number(it.rate);
+          const disc = Number(it.discount || 0);
+          const taxable = Math.max(0, base - disc);
+          const gstAmt = it.isGst ? (taxable * Number(it.gst || 0) / 100) : 0;
+          it.taxable = taxable;
+          it.gstAmt = gstAmt;
+          it.total = taxable + gstAmt;
+          subTotal += base; totalDisc += disc; totalGst += gstAmt; grandTotal += it.total;
+        });
+
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              ${editingInv ? `
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between">
+                  <span class="text-xs font-bold text-amber-900"><i class="fa-solid fa-pen-to-square mr-1"></i> Editing ${editingInv.invoiceNo}</span>
+                  <button onclick="cancelEditInvoice()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-800">Cancel Edit</button>
+                </div>
+              ` : ''}
+
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900">${editingInv ? 'Edit Invoice' : 'Create New Invoice'}</h3>
+                <div class="flex gap-2">
+                  <select id="bill-gst-mode" onchange="recalcBillCartGst()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-slate-50">
+                    <option value="gst" ${meta.isGst !== false ? 'selected' : ''}>GST Tax Invoice</option>
+                    <option value="nongst" ${meta.isGst === false ? 'selected' : ''}>Non-GST Bill</option>
+                  </select>
+                  <select id="bill-rate-type" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-indigo-50 text-indigo-700">
+                    <option value="Wholesale" ${meta.rateType !== 'Retail' ? 'selected' : ''}>Wholesale Rate</option>
+                    <option value="Retail" ${meta.rateType === 'Retail' ? 'selected' : ''}>Retail Rate</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2 flex gap-2">
+                  <div class="flex-1">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Customer</label>
+                    <select id="bill-customer" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">${custOpts}</select>
+                  </div>
+                  <button type="button" onclick="openCustomerModal()" class="mt-5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">+ Add</button>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+                  <input type="date" id="bill-date" value="${meta.date || todayStr()}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-6">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Product</label>
+                  <select id="cart-prod" class="w-full p-2 rounded-lg border border-slate-300 text-sm bg-white">${prodOpts}</select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Qty (Box)</label>
+                  <input type="number" id="cart-qty" value="1" min="1" class="w-full p-2 rounded-lg border border-slate-300 text-sm bg-white" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Disc (₹)</label>
+                  <input type="number" id="cart-disc" value="0" min="0" class="w-full p-2 rounded-lg border border-slate-300 text-sm bg-white" />
+                </div>
+                <div class="sm:col-span-2">
+                  <button type="button" onclick="addToCart()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">+ Add</button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left text-xs sm:text-sm">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th class="p-2.5">Item</th>
+                      <th class="p-2.5 text-center">Qty</th>
+                      <th class="p-2.5 text-right">Rate</th>
+                      <th class="p-2.5 text-center">GST %</th>
+                      <th class="p-2.5 text-right">Total</th>
+                      <th class="p-2.5 text-center"></th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.billCart.length === 0
+                      ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">Add products above to build invoice.</td></tr>`
+                      : state.billCart.map((it, idx) => `
+                        <tr>
+                          <td class="p-2.5 font-semibold text-slate-800">${it.name}</td>
+                          <td class="p-2.5 text-center"><input type="number" min="1" value="${it.qty}" onchange="updateCartItem(${idx},'qty',this.value)" class="w-14 text-center p-1 border border-slate-200 rounded text-xs" /></td>
+                          <td class="p-2.5 text-right"><input type="number" step="0.01" value="${it.rate}" onchange="updateCartItem(${idx},'rate',this.value)" class="w-20 text-right p-1 border border-slate-200 rounded text-xs" /></td>
+                          <td class="p-2.5 text-center">
+                            <select onchange="updateCartItem(${idx},'gst',this.value)" class="p-1 border border-slate-200 rounded text-xs">
+                              ${[0,5,12,18,28,40].map(g => `<option value="${g}" ${Number(it.gst) === g ? 'selected' : ''}>${g}%</option>`).join('')}
+                            </select>
+                          </td>
+                          <td class="p-2.5 text-right font-bold">${fmt(it.total)}</td>
+                          <td class="p-2.5 text-center"><button onclick="removeCartItem(${idx})" class="text-rose-500"><i class="fa-solid fa-trash-can"></i></button></td>
+                        </tr>
+                      `).join('')
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Mode</label>
+                    <select id="bill-pay-mode" onchange="togglePartialPaid()" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm bg-white font-semibold">
+                      <option value="Cash" ${meta.paymentMode === 'Cash' ? 'selected' : ''}>Cash</option>
+                      <option value="UPI" ${meta.paymentMode === 'UPI' ? 'selected' : ''}>UPI</option>
+                      <option value="Bank" ${meta.paymentMode === 'Bank' ? 'selected' : ''}>Bank</option>
+                      <option value="Credit" ${meta.paymentMode === 'Credit' ? 'selected' : ''}>Credit (उधारी)</option>
+                      <option value="Partial" ${meta.paymentMode === 'Partial' ? 'selected' : ''}>Partial Paid</option>
+                    </select>
+                  </div>
+                  <div id="partial-wrap" class="${meta.paymentMode === 'Partial' ? '' : 'hidden'}">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Paid Today (₹)</label>
+                    <input type="number" id="bill-paid-now" value="${meta.paidAmount || 0}" min="0" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm bg-white" />
+                  </div>
+                </div>
+                <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-100 space-y-1.5 text-sm">
+                  <div class="flex justify-between text-slate-600"><span>Subtotal:</span><span>${fmt(subTotal)}</span></div>
+                  <div class="flex justify-between text-slate-600"><span>Discount:</span><span>-${fmt(totalDisc)}</span></div>
+                  <div class="flex justify-between text-slate-600"><span>GST:</span><span>${fmt(totalGst)}</span></div>
+                  <div class="flex justify-between text-lg font-extrabold text-indigo-900 border-t border-indigo-200 pt-2">
+                    <span>Grand Total:</span><span>${fmt(Math.round(grandTotal))}</span>
+                  </div>
+                  <button onclick="saveInvoice()" class="w-full mt-2 py-2.5 rounded-xl ${editingInv ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white font-bold shadow-xs">
+                    <i class="fa-solid fa-check-circle mr-1"></i> ${editingInv ? 'Update Invoice' : 'Save & Generate Bill'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Invoice History -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col">
+              <h3 class="font-bold text-slate-900 mb-3">Invoice History (${state.data.invoices.length})</h3>
+              <div class="space-y-2.5 overflow-y-auto max-h-[560px] flex-1">
+                ${state.data.invoices.length === 0 ? '<p class="text-xs text-slate-400 text-center py-10">No invoices yet.</p>' : state.data.invoices.slice().reverse().map(inv => `
+                  <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        <p class="font-bold text-xs text-slate-900">${inv.invoiceNo} • ${inv.customerName}</p>
+                        <p class="text-[11px] text-slate-500">${formatInvoiceDate(inv.date)} • ${inv.paymentMode}</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="font-extrabold text-sm text-indigo-700">${fmt(inv.grandTotal)}</p>
+                        ${inv.pendingAmount > 0 ? `<span class="text-[10px] font-bold text-rose-600">Due: ${fmt(inv.pendingAmount)}</span>` : `<span class="text-[10px] font-bold text-emerald-600">Paid</span>`}
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                      <button onclick="viewThermalReceipt('${inv.id}')" class="py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold"><i class="fa-solid fa-receipt"></i> Thermal</button>
+                      <button onclick="viewInvoicePDF('${inv.id}')" class="py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-semibold"><i class="fa-solid fa-file-pdf"></i> A4 PDF</button>
+                      <button onclick="shareInvoiceWhatsApp('${inv.id}')" class="py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-semibold"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                      <button onclick="sendInvoiceSMS('${inv.id}')" class="py-1.5 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-semibold"><i class="fa-solid fa-comment-sms"></i> SMS</button>
+                      <button onclick="editInvoice('${inv.id}')" class="py-1.5 rounded-lg bg-amber-50 text-amber-800 text-[11px] font-semibold"><i class="fa-solid fa-pen"></i> Edit</button>
+                      <button onclick="deleteInvoice('${inv.id}')" class="py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-semibold"><i class="fa-solid fa-trash"></i> Del</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      window.addToCart = function () {
+        const pid = document.getElementById('cart-prod').value;
+        const p = state.data.products.find(x => x.id === pid);
+        if (!p) return;
+        const isGst = document.getElementById('bill-gst-mode').value === 'gst';
+        const rateType = document.getElementById('bill-rate-type').value;
+        state.billCart.push({
+          productId: p.id,
+          name: p.name,
+          hsn: p.hsn || '22021010',
+          qty: Number(document.getElementById('cart-qty').value || 1),
+          rate: rateType === 'Wholesale' ? Number(p.wholesaleRate) : Number(p.retailRate),
+          purchaseRate: Number(p.purchaseRate),
+          discount: Number(document.getElementById('cart-disc').value || 0),
+          gst: isGst ? Number(p.gst || 0) : 0,
+          isGst
+        });
+        renderApp();
+      };
+
+      window.updateCartItem = function (idx, field, val) {
+        if (!state.billCart[idx]) return;
+        state.billCart[idx][field] = Number(val || 0);
+        renderApp();
+      };
+
+      window.removeCartItem = function (idx) {
+        state.billCart.splice(idx, 1);
+        renderApp();
+      };
+
+      window.recalcBillCartGst = function () {
+        const isGst = document.getElementById('bill-gst-mode').value === 'gst';
+        state.billCart.forEach(it => {
+          it.isGst = isGst;
+          const p = state.data.products.find(x => x.id === it.productId);
+          it.gst = isGst ? (p ? Number(p.gst) : 18) : 0;
+        });
+        renderApp();
+      };
+
+      window.togglePartialPaid = function () {
+        document.getElementById('partial-wrap').classList.toggle('hidden', document.getElementById('bill-pay-mode').value !== 'Partial');
+      };
+
+      window.editInvoice = function (invId) {
+        const inv = state.data.invoices.find(i => i.id === invId);
+        if (!inv) return;
+        state.editingInvoiceId = inv.id;
+        state.editMeta = { customerId: inv.customerId, date: inv.date, isGst: inv.isGst, rateType: inv.rateType, paymentMode: inv.paymentMode, paidAmount: inv.paidAmount };
+        state.billCart = (inv.items || []).map(it => ({ ...it, isGst: inv.isGst }));
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      window.cancelEditInvoice = function () {
+        state.editingInvoiceId = null;
+        state.editMeta = null;
+        state.billCart = [];
+        renderApp();
+      };
+
+      window.deleteInvoice = async function (invId) {
+        const inv = state.data.invoices.find(i => i.id === invId);
+        if (!inv) return;
+        if (!(await showConfirm('Delete Invoice', `Delete ${inv.invoiceNo}? Sold stock will be restored.`))) return;
+        (inv.items || []).forEach(it => {
+          const p = state.data.products.find(x => x.id === it.productId);
+          if (p) p.salesStock = Math.max(0, Number(p.salesStock || 0) - Number(it.qty || 0));
+        });
+        state.data.invoices = state.data.invoices.filter(i => i.id !== invId);
+        if (state.editingInvoiceId === invId) { state.editingInvoiceId = null; state.editMeta = null; state.billCart = []; }
+        saveData(`Invoice ${inv.invoiceNo} deleted!`);
+      };
+
+      window.saveInvoice = function () {
+        if (state.billCart.length === 0) { showToast('Add at least one product.', 'error'); return; }
+        const custId = document.getElementById('bill-customer').value;
+        if (!custId) { showToast('Please add/select a customer first.', 'error'); return; }
+        const cust = state.data.customers.find(c => c.id === custId);
+        const date = document.getElementById('bill-date').value || todayStr();
+        const isGst = document.getElementById('bill-gst-mode').value === 'gst';
+        const rateType = document.getElementById('bill-rate-type').value;
+        const paymentMode = document.getElementById('bill-pay-mode').value;
+
+        let existing = null;
+        if (state.editingInvoiceId) {
+          existing = state.data.invoices.find(i => i.id === state.editingInvoiceId);
+          if (existing) {
+            (existing.items || []).forEach(it => {
+              const p = state.data.products.find(x => x.id === it.productId);
+              if (p) p.salesStock = Math.max(0, Number(p.salesStock || 0) - Number(it.qty || 0));
+            });
+          }
+        }
+
+        let subTotal = 0, totalDiscount = 0, totalGst = 0, grandTotal = 0;
+        const items = state.billCart.map(it => {
+          const base = it.qty * it.rate;
+          const taxable = Math.max(0, base - (it.discount || 0));
+          const gstAmt = isGst ? (taxable * it.gst / 100) : 0;
+          const total = taxable + gstAmt;
+          subTotal += base; totalDiscount += (it.discount || 0); totalGst += gstAmt; grandTotal += total;
+          return { ...it, taxable, gstAmt, total };
+        });
+
+        grandTotal = Math.round(grandTotal);
+        const oldPending = (existing && existing.customerId === custId) ? Number(existing.pendingAmount || 0) : 0;
+        const previousBalance = Math.max(0, getCustomerBalance(custId) - oldPending);
+        let paidAmount = grandTotal;
+        if (paymentMode === 'Credit') paidAmount = 0;
+        else if (paymentMode === 'Partial') paidAmount = Number(document.getElementById('bill-paid-now').value || 0);
+        const pendingAmount = Math.max(0, grandTotal - paidAmount);
+
+        const invNo = existing ? existing.invoiceNo : `SE-${new Date().getFullYear()}-${String(state.data.invoices.length + 1).padStart(3, '0')}`;
+        const savedInv = {
+          id: existing ? existing.id : uid('inv'),
+          invoiceNo: invNo,
+          date, customerId: custId, customerName: cust ? cust.name : 'Customer',
+          isGst, rateType, items, subTotal, totalDiscount, totalGst, grandTotal,
+          previousBalance, totalPayable: grandTotal + previousBalance,
+          paymentMode, paidAmount, pendingAmount
+        };
+
+        items.forEach(it => {
+          const p = state.data.products.find(x => x.id === it.productId);
+          if (p) p.salesStock = Number(p.salesStock || 0) + Number(it.qty);
+        });
+
+        if (existing) {
+          const idx = state.data.invoices.findIndex(i => i.id === existing.id);
+          state.data.invoices[idx] = savedInv;
+        } else {
+          state.data.invoices.push(savedInv);
+        }
+
+        state.editingInvoiceId = null;
+        state.editMeta = null;
+        state.billCart = [];
+        saveData(existing ? `Invoice ${invNo} updated!` : `Invoice ${invNo} saved!`);
+
+        openKhatabookAlertModal({
+          customerName: cust.name,
+          mobile: cust.mobile,
+          amountReceived: paidAmount,
+          pendingBalance: Math.max(0, getCustomerBalance(cust.id)),
+          date, mode: paymentMode, invoiceNo: invNo, invoiceId: savedInv.id
+        });
+      };
+
+      // =======================================================================
+      // 9. A4 TAX INVOICE PDF & THERMAL RECEIPT MODALS
+      // =======================================================================
+      window.viewInvoicePDF = function (invId) {
+        const inv = state.data.invoices.find(i => i.id === invId);
+        if (!inv) return;
+        const s = state.data.settings;
+        const cust = state.data.customers.find(c => c.id === inv.customerId);
+
+        let totalTaxable = 0, cgst = 0, sgst = 0, cess = 0;
+        (inv.items || []).forEach(it => {
+          const tx = Number(it.taxable || 0);
+          const g = inv.isGst ? Number(it.gst || 0) : 0;
+          totalTaxable += tx;
+          if (g === 40) { cgst += tx * 0.14; sgst += tx * 0.14; cess += tx * 0.12; }
+          else if (g > 0) { cgst += tx * (g / 200); sgst += tx * (g / 200); }
+        });
+        const totalTax = cgst + sgst + cess;
+        const totalPay = Number(inv.grandTotal || 0) + Number(inv.previousBalance || 0);
+        const netDue = Math.max(0, totalPay - Number(inv.paidAmount || 0));
+        const upiLink = `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.businessName)}&am=${(netDue > 0 ? netDue : inv.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.invoiceNo)}`;
+
+        const blanks = Array.from({ length: Math.max(0, 7 - (inv.items || []).length) }).map(() => `
+          <tr class="h-7"><td class="border-r border-slate-700">&nbsp;</td><td class="border-r border-slate-700"></td><td class="border-r border-slate-700"></td><td class="border-r border-slate-700"></td><td class="border-r border-slate-700"></td><td class="border-r border-slate-700"></td><td class="border-r border-slate-700"></td><td></td></tr>
+        `).join('');
+
+        openModal(`Tax Invoice — ${inv.invoiceNo}`, `
+          <div class="flex flex-wrap justify-end gap-2 pb-3 mb-4 border-b border-slate-200 no-print">
+            <button onclick="viewThermalReceipt('${inv.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold"><i class="fa-solid fa-receipt mr-1"></i> Thermal</button>
+            <button onclick="printA4('invoice-a4-sheet')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"><i class="fa-solid fa-print mr-1"></i> ${t('print_pdf')}</button>
+            <button onclick="shareInvoiceWhatsApp('${inv.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"><i class="fa-brands fa-whatsapp mr-1"></i> WA</button>
+          </div>
+          <div id="invoice-a4-sheet" class="bg-white text-slate-900 p-5 max-w-[780px] mx-auto border border-slate-300 text-xs">
+            <div class="text-center mb-4">
+              <div class="text-base font-extrabold uppercase">${inv.isGst ? 'TAX INVOICE' : 'BILL OF SUPPLY'}</div>
+              <div class="text-2xl font-extrabold uppercase mt-0.5" style="color:#0b1f44;">${s.businessName}</div>
+              <div class="text-xs mt-0.5">${s.address}</div>
+              <div class="text-xs font-semibold mt-0.5">Mobile: ${s.phone} | GSTIN: ${s.gstin} | FSSAI: ${s.fssai}</div>
+            </div>
+            <div class="grid grid-cols-12 border border-slate-800 mb-4">
+              <div class="col-span-7 p-2.5 border-r border-slate-800 space-y-1">
+                <div class="font-bold">Bill To</div>
+                <div class="font-bold text-sm">${inv.customerName}</div>
+                <div class="text-xs text-slate-700">${cust ? `${cust.address || ''} ${cust.mobile ? '• Ph: ' + cust.mobile : ''}` : ''}</div>
+              </div>
+              <div class="col-span-5 p-2.5 space-y-1">
+                <div><b>Invoice No:</b> ${inv.invoiceNo}</div>
+                <div><b>Date:</b> ${formatInvoiceDate(inv.date)}</div>
+                <div><b>State Code:</b> ${s.stateCode}</div>
+              </div>
+            </div>
+            <table class="w-full border-collapse border border-slate-800 text-xs mb-4">
+              <thead class="bg-slate-100 font-bold border-b border-slate-800">
+                <tr>
+                  <th class="border-r border-slate-800 p-1.5 text-center w-8">Sr.</th>
+                  <th class="border-r border-slate-800 p-1.5 text-left">Product Description</th>
+                  <th class="border-r border-slate-800 p-1.5 text-center">HSN</th>
+                  <th class="border-r border-slate-800 p-1.5 text-center">Qty (Box)</th>
+                  <th class="border-r border-slate-800 p-1.5 text-right">Rate</th>
+                  <th class="border-r border-slate-800 p-1.5 text-right">Taxable Amt</th>
+                  <th class="border-r border-slate-800 p-1.5 text-center">GST %</th>
+                  <th class="p-1.5 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(inv.items || []).map((it, idx) => `
+                  <tr class="border-b border-slate-400">
+                    <td class="border-r border-slate-800 p-1.5 text-center">${idx + 1}</td>
+                    <td class="border-r border-slate-800 p-1.5 font-medium">${it.name}</td>
+                    <td class="border-r border-slate-800 p-1.5 text-center">${it.hsn || ''}</td>
+                    <td class="border-r border-slate-800 p-1.5 text-center">${it.qty}</td>
+                    <td class="border-r border-slate-800 p-1.5 text-right">${fmtRs(it.rate)}</td>
+                    <td class="border-r border-slate-800 p-1.5 text-right">${fmtRs(it.taxable)}</td>
+                    <td class="border-r border-slate-800 p-1.5 text-center">${inv.isGst ? it.gst + '%' : '0%'}</td>
+                    <td class="p-1.5 text-right font-semibold">${fmtRs(it.total)}</td>
+                  </tr>
+                `).join('')}
+                ${blanks}
+              </tbody>
+            </table>
+            <div class="grid grid-cols-12 gap-3 items-center mb-6">
+              <div class="col-span-4">
+                <table class="w-full border-collapse border border-slate-800 text-[11px]">
+                  <tr class="bg-slate-100 border-b border-slate-800 font-bold"><th colspan="2" class="p-1 text-center">GST Breakup</th></tr>
+                  <tr class="border-b border-slate-400"><td class="border-r border-slate-800 p-1">Taxable Value</td><td class="p-1 text-right">${fmtRs(totalTaxable)}</td></tr>
+                  <tr class="border-b border-slate-400"><td class="border-r border-slate-800 p-1">CGST</td><td class="p-1 text-right">${fmtRs(cgst)}</td></tr>
+                  <tr class="border-b border-slate-400"><td class="border-r border-slate-800 p-1">SGST</td><td class="p-1 text-right">${fmtRs(sgst)}</td></tr>
+                  <tr class="border-b border-slate-800"><td class="border-r border-slate-800 p-1">Comp. Cess</td><td class="p-1 text-right">${fmtRs(cess)}</td></tr>
+                  <tr class="bg-slate-100 font-bold"><td class="border-r border-slate-800 p-1">Total Tax</td><td class="p-1 text-right">${fmtRs(totalTax)}</td></tr>
+                </table>
+              </div>
+              <div class="col-span-4 flex flex-col items-center">
+                <div class="qr-frame"><div class="qr-frame-inner"><div id="a4-qr-box" class="w-[100px] h-[100px]"></div></div></div>
+                <div class="text-[11px] font-bold mt-1">Scan to Pay via UPI</div>
+                <div class="text-[10px] text-slate-600">${s.upiId}</div>
+              </div>
+              <div class="col-span-4">
+                <table class="w-full border-collapse border border-slate-800 text-[11px]">
+                  <tr class="border-b border-slate-400"><td class="border-r border-slate-800 p-1">Current Bill</td><td class="p-1 text-right">Rs. ${fmtRs(inv.grandTotal)}</td></tr>
+                  <tr class="border-b border-slate-400"><td class="border-r border-slate-800 p-1">Previous Balance</td><td class="p-1 text-right">Rs. ${fmtRs(inv.previousBalance)}</td></tr>
+                  <tr class="border-b border-slate-400"><td class="border-r border-slate-800 p-1">Total Payable</td><td class="p-1 text-right">Rs. ${fmtRs(totalPay)}</td></tr>
+                  <tr class="border-b border-slate-800"><td class="border-r border-slate-800 p-1">Paid Today</td><td class="p-1 text-right">Rs. ${fmtRs(inv.paidAmount)}</td></tr>
+                  <tr class="bg-slate-100 font-bold"><td class="border-r border-slate-800 p-1">Net Balance Due</td><td class="p-1 text-right">Rs. ${fmtRs(netDue)}</td></tr>
+                </table>
+              </div>
+            </div>
+            <div class="flex justify-between items-end pt-4 text-xs">
+              <span>Thank you for your business!</span>
+              <span class="border-t border-slate-800 pt-1 px-4 font-semibold">Authorised Signatory</span>
+            </div>
+          </div>
+        `, 'max-w-4xl');
+
+        setTimeout(() => {
+          const el = document.getElementById('a4-qr-box');
+          if (el && typeof QRCode !== 'undefined') new QRCode(el, { text: upiLink, width: 100, height: 100 });
+        }, 60);
+      };
+
+      window.printA4 = function (elId) {
+        document.body.classList.remove('printing-thermal');
+        const old = document.getElementById('thermal-page-css');
+        if (old) old.remove();
+        document.getElementById('print-area').innerHTML = document.getElementById(elId).outerHTML;
+        window.print();
+      };
+
+      window.viewThermalReceipt = function (invId, widthMm) {
+        widthMm = widthMm || state.btPaperWidth || '58';
+        const inv = state.data.invoices.find(i => i.id === invId);
+        if (!inv) return;
+        const s = state.data.settings;
+        let taxable = 0, cgst = 0, sgst = 0, cess = 0;
+        (inv.items || []).forEach(it => {
+          const tx = Number(it.taxable || 0);
+          const g = inv.isGst ? Number(it.gst || 0) : 0;
+          taxable += tx;
+          if (g === 40) { cgst += tx * 0.14; sgst += tx * 0.14; cess += tx * 0.12; }
+          else if (g > 0) { cgst += tx * (g / 200); sgst += tx * (g / 200); }
+        });
+        const totalPay = Number(inv.grandTotal || 0) + Number(inv.previousBalance || 0);
+        const netDue = Math.max(0, totalPay - Number(inv.paidAmount || 0));
+        const upiLink = `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.businessName)}&am=${(netDue > 0 ? netDue : inv.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.invoiceNo)}`;
+        const is58 = widthMm === '58';
+        const pxW = is58 ? '220px' : '302px';
+        const qrSize = is58 ? 84 : 104;
+
+        openModal(`Thermal Receipt (${widthMm}mm) — ${inv.invoiceNo}`, `
+          <div class="space-y-2.5 pb-3 mb-4 border-b border-slate-200 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+                <button onclick="setBtPaperWidth('58'); viewThermalReceipt('${inv.id}','58')" class="px-3 py-1 rounded-lg text-xs font-bold ${is58 ? 'bg-slate-900 text-white' : 'text-slate-600'}">58mm (EZO)</button>
+                <button onclick="setBtPaperWidth('80'); viewThermalReceipt('${inv.id}','80')" class="px-3 py-1 rounded-lg text-xs font-bold ${!is58 ? 'bg-slate-900 text-white' : 'text-slate-600'}">80mm</button>
+              </div>
+              <button onclick="openBluetoothModal()" class="px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700"><i class="fa-brands fa-bluetooth-b text-blue-600 mr-1"></i> ${btPrinter.connected ? btPrinter.name : 'Setup BT'}</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="printInvoiceBluetooth('${inv.id}','${widthMm}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold"><i class="fa-brands fa-bluetooth-b mr-1"></i> Bluetooth Print (Direct)</button>
+              <button onclick="downloadThermalPNG('thermal-sheet','${inv.invoiceNo}')" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-bold"><i class="fa-solid fa-download mr-1"></i> Download Receipt Image (iPhone EZO)</button>
+              <button onclick="printThermal('thermal-sheet','${widthMm}')" class="py-2 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold"><i class="fa-solid fa-print mr-1"></i> Print Thermal Bill</button>
+            </div>
+          </div>
+          <div class="bg-slate-100 p-4 rounded-2xl flex justify-center overflow-x-auto">
+            <div id="thermal-sheet" style="width:${pxW};" class="bg-white text-black p-3 shadow-md text-[10.5px] leading-snug">
+              <div class="text-center pb-2 border-b-2 border-black space-y-0.5">
+                <div class="text-xs font-extrabold uppercase">${inv.isGst ? 'TAX INVOICE' : 'CASH MEMO'}</div>
+                <div class="text-xs font-extrabold uppercase">${s.businessName}</div>
+                <div class="text-[9.5px]">${s.address}</div>
+                <div class="text-[9.5px] font-bold">GSTIN: ${s.gstin}</div>
+                <div class="text-[9.5px] font-bold">FSSAI: ${s.fssai}</div>
+                <div class="text-[9.5px] font-bold">Mobile: ${s.phone}</div>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-dashed border-black text-[9.5px]">
+                <div><b>Bill To:</b><br/><b>${inv.customerName}</b></div>
+                <div class="text-right"><b>Inv:</b> ${inv.invoiceNo}<br/><b>Date:</b> ${formatInvoiceDate(inv.date)}</div>
+              </div>
+              <div class="py-1.5 border-b border-dashed border-black space-y-1">
+                ${(inv.items || []).map(it => `
+                  <div>
+                    <div class="font-bold">${it.name}</div>
+                    <div class="flex justify-between text-[9.5px]"><span>${it.qty} Box x ${fmtRs(it.rate)}</span><b>${fmtRs(it.taxable)}</b></div>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="py-1.5 text-[9.5px] space-y-0.5">
+                <div class="flex justify-between"><span>Taxable:</span><span>${fmtRs(taxable)}</span></div>
+                <div class="flex justify-between"><span>CGST/SGST:</span><span>${fmtRs(cgst)} / ${fmtRs(sgst)}</span></div>
+                ${cess > 0 ? `<div class="flex justify-between"><span>Comp. Cess:</span><span>${fmtRs(cess)}</span></div>` : ''}
+                <div class="flex justify-between font-bold"><span>Total Tax:</span><span>${fmtRs(cgst + sgst + cess)}</span></div>
+              </div>
+              <div class="border border-black p-1.5 my-1 space-y-0.5">
+                <div class="flex justify-between font-extrabold text-xs"><span>Total Payable:</span><span>${fmtRs(totalPay)}</span></div>
+                <div class="flex justify-between text-[9.5px]"><span>Paid Today:</span><span>${fmtRs(inv.paidAmount)}</span></div>
+                <div class="flex justify-between text-[9.5px] font-bold"><span>Net Balance:</span><span>${fmtRs(netDue)}</span></div>
+              </div>
+              <div class="flex flex-col items-center pt-2">
+                <div class="qr-frame" style="padding:5px;"><div class="qr-frame-inner"><div id="thermal-qr-box" style="width:${qrSize}px;height:${qrSize}px;"></div></div></div>
+                <div class="text-[9.5px] font-bold mt-1">Scan to Pay via UPI</div>
+                <div class="text-[9px]">Thank you for your business!</div>
+              </div>
+            </div>
+          </div>
+        `, 'max-w-xl');
+
+        setTimeout(() => {
+          const el = document.getElementById('thermal-qr-box');
+          if (el && typeof QRCode !== 'undefined') new QRCode(el, { text: upiLink, width: qrSize, height: qrSize });
+        }, 60);
+      };
+
+      window.printThermal = function (elId, widthMm) {
+        let st = document.getElementById('thermal-page-css');
+        if (!st) { st = document.createElement('style'); st.id = 'thermal-page-css'; document.head.appendChild(st); }
+        st.textContent = `@media print { @page { size: ${widthMm}mm auto; margin: 0; } }`;
+        document.body.classList.add('printing-thermal');
+        const pa = document.getElementById('print-area');
+        pa.innerHTML = document.getElementById(elId).outerHTML;
+        pa.firstElementChild.style.width = widthMm + 'mm';
+        window.print();
+      };
+
+      window.downloadThermalPNG = async function (elId, invNo) {
+        const el = document.getElementById(elId);
+        if (!el || typeof html2canvas === 'undefined') return;
+        showToast('Generating receipt image...', 'info');
+        const canvas = await html2canvas(el, { scale: 3, backgroundColor: '#ffffff' });
+        const link = document.createElement('a');
+        link.download = `Thermal_Bill_${invNo}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Receipt PNG saved! Open in your EZO printer app to print.', 'success');
+      };
+
+      window.shareInvoiceWhatsApp = function (invId) {
+        const inv = state.data.invoices.find(i => i.id === invId);
+        if (!inv) return;
+        const s = state.data.settings;
+        const c = state.data.customers.find(x => x.id === inv.customerId);
+        const phone = c && c.mobile ? '91' + c.mobile.replace(/\D/g, '').slice(-10) : '';
+        const netDue = Math.max(0, getCustomerBalance(inv.customerId));
+        const msg = state.lang === 'mr'
+          ? `*${s.businessName}*\nबिल क्र.: *${inv.invoiceNo}* (${formatInvoiceDate(inv.date)})\nग्राहक: ${inv.customerName}\nएकूण बिल: Rs. ${fmtRs(inv.grandTotal)}\nजमा पेमेंट: Rs. ${fmtRs(inv.paidAmount)}\nबाकी उधारी: *Rs. ${fmtRs(netDue)}*\nUPI: *${s.upiId}*`
+          : `*${s.businessName}*\nInvoice: *${inv.invoiceNo}* (${formatInvoiceDate(inv.date)})\nCustomer: ${inv.customerName}\nBill Total: Rs. ${fmtRs(inv.grandTotal)}\nPaid: Rs. ${fmtRs(inv.paidAmount)}\nPending Balance: *Rs. ${fmtRs(netDue)}*\nPay via UPI: *${s.upiId}*`;
+        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+      };
+
+      window.sendInvoiceSMS = function (invId) {
+        const inv = state.data.invoices.find(i => i.id === invId);
+        if (!inv) return;
+        const c = state.data.customers.find(x => x.id === inv.customerId);
+        if (!c || !c.mobile) { showToast('Customer mobile number missing.', 'error'); return; }
+        openKhatabookAlertModal({
+          customerName: c.name, mobile: c.mobile, amountReceived: inv.paidAmount,
+          pendingBalance: Math.max(0, getCustomerBalance(c.id)), date: inv.date, mode: inv.paymentMode, invoiceNo: inv.invoiceNo, invoiceId: inv.id
+        });
+      };
+
+      // =======================================================================
+      // 10. MODULE 4: CUSTOMERS & KHATABOOK SMS/WA ALERTS
+      // =======================================================================
+      function renderCustomers() {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <input type="text" oninput="filterList('cust-grid', this.value)" placeholder="${t('search')}" class="flex-1 min-w-[200px] max-w-sm px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none" />
+            <button onclick="openCustomerModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs">
+              <i class="fa-solid fa-user-plus mr-1.5"></i> Add Customer
+            </button>
+          </div>
+          ${state.data.customers.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+              <i class="fa-solid fa-users text-3xl text-indigo-400"></i>
+              <h4 class="font-bold text-slate-900">No Customers Yet</h4>
+              <p class="text-xs text-slate-500">Click "Add Customer" to start managing your customers & udhari.</p>
+            </div>
+          ` : `
+            <div id="cust-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${state.data.customers.map(c => {
+                const bal = getCustomerBalance(c.id);
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                      <div class="min-w-0">
+                        <h4 class="font-bold text-slate-900 text-sm truncate">${c.name}</h4>
+                        <p class="text-xs text-slate-500"><i class="fa-solid fa-phone text-[10px] mr-1"></i>${c.mobile || '-'}</p>
+                        <p class="text-xs text-slate-500 truncate"><i class="fa-solid fa-location-dot text-[10px] mr-1"></i>${c.address || '-'}</p>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${c.type}</span>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-xl flex justify-between items-center text-xs">
+                      <span class="text-slate-500">Pending Balance</span>
+                      <span class="font-extrabold text-sm ${bal > 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmt(bal)}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button onclick="openCustomerHistory('${c.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">History</button>
+                      <button onclick="openPaymentModal('Customer','${c.id}')" class="flex-1 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">Receive</button>
+                      <button onclick="sendPendingSMS('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold" title="Send SMS"><i class="fa-solid fa-comment-sms"></i></button>
+                      <button onclick="sendWhatsAppReminder('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
+                      <button onclick="openCustomerModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs"><i class="fa-solid fa-pen"></i></button>
+                      <button onclick="deleteCustomer('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        `;
+      }
+
+      window.openCustomerModal = function (editId) {
+        const c = editId ? state.data.customers.find(x => x.id === editId) : null;
+        openModal(c ? 'Edit Customer' : 'Add New Customer', `
+          <form onsubmit="saveCustomer(event, '${editId || ''}')" class="space-y-3.5">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Customer / Shop Name</label><input type="text" id="c-name" required value="${c ? c.name : ''}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Mobile</label><input type="tel" id="c-mobile" required value="${c ? c.mobile : ''}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Type</label><select id="c-type" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm"><option value="Retailer" ${c && c.type === 'Retailer' ? 'selected' : ''}>Retailer</option><option value="Wholesaler" ${c && c.type === 'Wholesaler' ? 'selected' : ''}>Wholesaler</option></select></div>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Address / Village</label><input type="text" id="c-addr" value="${c ? c.address : ''}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Opening Pending Balance (₹)</label><input type="number" id="c-open" value="${c ? c.openingBalance : 0}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-semibold">${t('cancel')}</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">${t('save')}</button>
+            </div>
+          </form>
+        `, 'max-w-md');
+      };
+
+      window.saveCustomer = function (e, editId) {
+        e.preventDefault();
+        const obj = {
+          id: editId || uid('c'),
+          name: document.getElementById('c-name').value.trim(),
+          mobile: document.getElementById('c-mobile').value.trim(),
+          type: document.getElementById('c-type').value,
+          address: document.getElementById('c-addr').value.trim(),
+          openingBalance: Number(document.getElementById('c-open').value || 0)
+        };
+        if (editId) {
+          const idx = state.data.customers.findIndex(x => x.id === editId);
+          if (idx >= 0) state.data.customers[idx] = obj;
+        } else {
+          state.data.customers.push(obj);
+        }
+        closeModal();
+        saveData('Customer saved!');
+      };
+
+      window.deleteCustomer = async function (cid) {
+        const c = state.data.customers.find(x => x.id === cid);
+        if (!c || !(await showConfirm('Delete Customer', `Delete ${c.name}?`))) return;
+        state.data.customers = state.data.customers.filter(x => x.id !== cid);
+        saveData('Customer deleted!');
+      };
+
+      window.openCustomerHistory = function (cid) {
+        const c = state.data.customers.find(x => x.id === cid);
+        if (!c) return;
+        const bal = getCustomerBalance(cid);
+        const rows = [
+          ...state.data.invoices.filter(i => i.customerId === cid).map(i => ({ date: i.date, desc: `Bill ${i.invoiceNo}`, amt: i.grandTotal, kind: 'bill' })),
+          ...state.data.payments.filter(p => p.type === 'Customer' && p.partyId === cid).map(p => ({ date: p.date, desc: `Payment (${p.mode})`, amt: p.amount, kind: 'pay' }))
+        ].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        openModal(`${c.name} — Ledger`, `
+          <div class="space-y-4">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+              <div><p class="text-xs text-slate-500">Pending Udhari</p><p class="text-xl font-extrabold ${bal > 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmt(bal)}</p></div>
+              <div class="flex gap-2">
+                <button onclick="sendPendingSMS('${c.id}')" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold"><i class="fa-solid fa-comment-sms mr-1"></i> SMS</button>
+                <button onclick="sendWhatsAppReminder('${c.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"><i class="fa-brands fa-whatsapp mr-1"></i> WA</button>
+              </div>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+              ${rows.length === 0 ? '<p class="text-center text-slate-400 text-xs py-6">No transactions yet.</p>' : rows.map(r => `
+                <div class="py-2.5 flex justify-between text-sm">
+                  <div><p class="font-semibold">${r.desc}</p><p class="text-xs text-slate-400">${r.date}</p></div>
+                  <span class="font-bold ${r.kind === 'pay' ? 'text-emerald-600' : 'text-slate-900'}">${r.kind === 'pay' ? '-' : '+'}${fmt(r.amt)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `);
+      };
+
+      window.sendPendingSMS = function (cid) {
+        const c = state.data.customers.find(x => x.id === cid);
+        if (!c || !c.mobile) { showToast('Mobile number missing.', 'error'); return; }
+        const s = state.data.settings;
+        const bal = Math.max(0, getCustomerBalance(cid));
+        const phone = c.mobile.replace(/\D/g, '').slice(-10);
+        const msg = state.lang === 'mr'
+          ? `${s.businessName}: नमस्कार ${c.name}, तुमची एकूण बाकी उधारी Rs. ${fmtRs(bal)} आहे. कृपया UPI: ${s.upiId} वर पेमेंट करा. धन्यवाद!`
+          : `${s.businessName}: Hello ${c.name}, your current Pending Balance is Rs. ${fmtRs(bal)}. Please pay via UPI: ${s.upiId}. Thank you!`;
+        window.location.href = `sms:+91${phone}?body=${encodeURIComponent(msg)}`;
+      };
+
+      window.sendWhatsAppReminder = function (cid) {
+        const c = state.data.customers.find(x => x.id === cid);
+        if (!c || !c.mobile) { showToast('Mobile number missing.', 'error'); return; }
+        const s = state.data.settings;
+        const bal = Math.max(0, getCustomerBalance(cid));
+        const phone = '91' + c.mobile.replace(/\D/g, '').slice(-10);
+        const msg = state.lang === 'mr'
+          ? `*${s.businessName}*\nनमस्कार *${c.name}*,\nतुमची एकूण बाकी उधारी *Rs. ${fmtRs(bal)}* आहे.\nकृपया UPI: *${s.upiId}* वर पेमेंट करा. धन्यवाद!`
+          : `*${s.businessName}*\nHello *${c.name}*,\nYour pending balance (उधारी) is *Rs. ${fmtRs(bal)}*.\nPlease pay via UPI: *${s.upiId}*. Thank you!`;
+        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+      };
+
+      function openKhatabookAlertModal({ customerName, mobile, amountReceived, pendingBalance, date, mode, invoiceNo, invoiceId }) {
+        const s = state.data.settings;
+        const phone = (mobile || '').replace(/\D/g, '').slice(-10);
+        const dStr = formatInvoiceDate(date || todayStr());
+        const msg = state.lang === 'mr'
+          ? `${s.businessName}: दि. ${dStr} रोजी Rs. ${fmtRs(amountReceived)} पेमेंट जमा झाले${invoiceNo ? ' (' + invoiceNo + ')' : ''}. उर्वरित बाकी उधारी: Rs. ${fmtRs(pendingBalance)}. UPI: ${s.upiId}. धन्यवाद!`
+          : `${s.businessName}: Payment of Rs. ${fmtRs(amountReceived)} received on ${dStr}${invoiceNo ? ' (' + invoiceNo + ')' : ''}. Remaining Pending Balance: Rs. ${fmtRs(pendingBalance)}. UPI: ${s.upiId}. Thank you!`;
+
+        openModal('Khatabook Alert — Notify Customer', `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+              <p class="text-xs font-bold text-emerald-700 uppercase">Saved Successfully</p>
+              <h4 class="text-lg font-extrabold text-slate-900 mt-0.5">${customerName}</h4>
+              <p class="text-xs text-slate-500">${phone ? '+91 ' + phone : 'No mobile number'}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-center">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="text-[11px] text-slate-500">Amount Paid (${mode || 'Cash'})</p>
+                <p class="text-lg font-extrabold text-emerald-600">${fmt(amountReceived)}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="text-[11px] text-slate-500">Remaining Pending</p>
+                <p class="text-lg font-extrabold ${pendingBalance > 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmt(pendingBalance)}</p>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-100 text-xs font-mono text-slate-700">${msg}</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${phone ? `<a href="sms:+91${phone}?body=${encodeURIComponent(msg)}" class="py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold text-center"><i class="fa-solid fa-comment-sms mr-1"></i> Send SMS</a>` : `<button disabled class="py-2.5 rounded-xl bg-slate-200 text-slate-400 text-sm font-bold">No Mobile</button>`}
+              ${phone ? `<a href="https://wa.me/91${phone}?text=${encodeURIComponent(msg)}" target="_blank" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold text-center"><i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp</a>` : `<button disabled class="py-2.5 rounded-xl bg-slate-200 text-slate-400 text-sm font-bold">No Mobile</button>`}
+            </div>
+            ${invoiceId ? `
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+                <button onclick="viewThermalReceipt('${invoiceId}')" class="py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"><i class="fa-solid fa-receipt mr-1"></i> Thermal Print</button>
+                <button onclick="viewInvoicePDF('${invoiceId}')" class="py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold"><i class="fa-solid fa-file-pdf mr-1"></i> A4 PDF</button>
+              </div>
+            ` : ''}
+          </div>
+        `, 'max-w-md');
+      }
+
+      // =======================================================================
+      // 11. MODULE 5: PAYMENTS
+      // =======================================================================
+      function renderPayments() {
+        const dues = state.data.customers.map(c => ({ ...c, bal: getCustomerBalance(c.id) })).filter(c => c.bal > 0);
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex bg-slate-200/70 p-1 rounded-xl">
+              <button onclick="state.paymentTab='dues'; renderApp()" class="px-4 py-1.5 rounded-lg text-xs font-bold ${state.paymentTab === 'dues' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Pending Dues (${dues.length})</button>
+              <button onclick="state.paymentTab='history'; renderApp()" class="px-4 py-1.5 rounded-lg text-xs font-bold ${state.paymentTab === 'history' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Receipts (${state.data.payments.length})</button>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openPaymentModal('Customer')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Receive Payment</button>
+              <button onclick="openPaymentModal('Supplier')" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">+ Pay Supplier</button>
+            </div>
+          </div>
+          ${state.paymentTab === 'dues' ? `
+            <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+              ${dues.length === 0 ? '<p class="p-8 text-center text-slate-400 text-sm">No pending customer dues!</p>' : dues.map(c => `
+                <div class="p-4 flex flex-wrap justify-between items-center gap-3">
+                  <div><p class="font-bold text-sm">${c.name}</p><p class="text-xs text-slate-500">${c.mobile}</p></div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-rose-600">${fmt(c.bal)}</span>
+                    <button onclick="openPaymentModal('Customer','${c.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Collect</button>
+                    <button onclick="sendPendingSMS('${c.id}')" class="px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold"><i class="fa-solid fa-comment-sms"></i></button>
+                    <button onclick="sendWhatsAppReminder('${c.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold"><i class="fa-brands fa-whatsapp"></i></button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500"><tr><th class="p-3">Date</th><th class="p-3">Party</th><th class="p-3">Type</th><th class="p-3">Mode</th><th class="p-3 text-right">Amount</th><th class="p-3 text-center">Receipt</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.data.payments.slice().reverse().map(p => `
+                    <tr>
+                      <td class="p-3">${p.date}</td>
+                      <td class="p-3 font-semibold">${p.partyName}</td>
+                      <td class="p-3">${p.type}</td>
+                      <td class="p-3">${p.mode}</td>
+                      <td class="p-3 text-right font-bold">${fmt(p.amount)}</td>
+                      <td class="p-3 text-center"><button onclick="viewPaymentReceipt('${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold"><i class="fa-solid fa-receipt"></i></button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        `;
+      }
+
+      window.openPaymentModal = function (type = 'Customer', preId = '') {
+        const list = type === 'Customer' ? state.data.customers : state.data.suppliers;
+        if (list.length === 0) { showToast(`Please add a ${type} first.`, 'error'); return; }
+        openModal(type === 'Customer' ? 'Receive Customer Payment' : 'Pay Supplier', `
+          <form onsubmit="savePayment(event,'${type}')" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Select ${type}</label>
+              <select id="pay-party" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                ${list.map(x => `<option value="${x.id}" ${x.id === preId ? 'selected' : ''}>${x.name} (Bal: ${fmt(type === 'Customer' ? getCustomerBalance(x.id) : getSupplierBalance(x.id))})</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Amount (₹)</label><input type="number" id="pay-amt" required min="1" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Mode</label><select id="pay-mode" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm"><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Bank">Bank</option></select></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Date</label><input type="date" id="pay-date" value="${todayStr()}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Note</label><input type="text" id="pay-note" placeholder="Optional" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-semibold">${t('cancel')}</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">${t('save')}</button>
+            </div>
+          </form>
+        `, 'max-w-md');
+      };
+
+      window.savePayment = function (e, type) {
+        e.preventDefault();
+        const pid = document.getElementById('pay-party').value;
+        const list = type === 'Customer' ? state.data.customers : state.data.suppliers;
+        const party = list.find(x => x.id === pid);
+        const amount = Number(document.getElementById('pay-amt').value || 0);
+        const date = document.getElementById('pay-date').value || todayStr();
+        const mode = document.getElementById('pay-mode').value;
+        state.data.payments.push({ id: uid('pay'), date, type, partyId: pid, partyName: party ? party.name : '', amount, mode, notes: document.getElementById('pay-note').value.trim() });
+        closeModal();
+        saveData('Payment recorded!');
+        if (type === 'Customer' && party) {
+          openKhatabookAlertModal({
+            customerName: party.name, mobile: party.mobile, amountReceived: amount,
+            pendingBalance: Math.max(0, getCustomerBalance(party.id)), date, mode
+          });
+        }
+      };
+
+      window.viewPaymentReceipt = function (payId) {
+        const p = state.data.payments.find(x => x.id === payId);
+        if (!p) return;
+        openModal('Payment Receipt', `
+          <div id="pay-rec-sheet" class="p-5 border border-slate-300 rounded-xl space-y-3 text-sm">
+            <div class="text-center border-b pb-3">
+              <div class="font-extrabold text-lg">${state.data.settings.businessName}</div>
+              <div class="text-xs text-slate-500">PAYMENT RECEIPT</div>
+            </div>
+            <div class="flex justify-between"><span>Date:</span><b>${formatInvoiceDate(p.date)}</b></div>
+            <div class="flex justify-between"><span>Party:</span><b>${p.partyName}</b></div>
+            <div class="flex justify-between"><span>Mode:</span><b>${p.mode}</b></div>
+            <div class="flex justify-between text-lg font-extrabold text-emerald-700 border-t pt-2"><span>Amount:</span><span>${fmt(p.amount)}</span></div>
+          </div>
+          <div class="flex justify-end mt-4 no-print">
+            <button onclick="printA4('pay-rec-sheet')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"><i class="fa-solid fa-print mr-1"></i> Print</button>
+          </div>
+        `, 'max-w-sm');
+      };
+
+      // =======================================================================
+      // 12. MODULE 6: PURCHASE MANAGEMENT (VBL MULTI-ITEM)
+      // =======================================================================
+      function renderPurchases() {
+        const supOpts = state.data.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        const prodOpts = state.data.products.map(p => `<option value="${p.id}">${p.name} (GST ${p.gst}%)</option>`).join('');
+        let totalTaxable = 0, totalCgst = 0, totalSgst = 0, rawGrand = 0;
+        state.purchaseCart.forEach(it => {
+          const tx = Number(it.qty) * Number(it.basicRate);
+          const cgst = tx * (Number(it.gst) / 200);
+          const sgst = tx * (Number(it.gst) / 200);
+          it.taxable = tx; it.cgst = cgst; it.sgst = sgst; it.total = tx + cgst + sgst;
+          it.rateIncTax = it.qty > 0 ? it.total / it.qty : 0;
+          totalTaxable += tx; totalCgst += cgst; totalSgst += sgst; rawGrand += it.total;
+        });
+        const finalTotal = Math.round(rawGrand);
+        const roundOff = finalTotal - rawGrand;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+              <h3 class="font-bold text-slate-900">VBL Multi-Item Purchase Entry</h3>
+              <div class="flex gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+                <button onclick="state.purchaseRateMode='inc'; renderApp()" class="px-2.5 py-1 rounded font-bold ${state.purchaseRateMode === 'inc' ? 'bg-amber-600 text-white' : 'text-slate-600'}">Rate/CS (Inc. Tax)</button>
+                <button onclick="state.purchaseRateMode='basic'; renderApp()" class="px-2.5 py-1 rounded font-bold ${state.purchaseRateMode === 'basic' ? 'bg-amber-600 text-white' : 'text-slate-600'}">Basic Rate (Excl. Tax)</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Supplier</label><select id="pur-sup" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">${supOpts}</select></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Invoice No.</label><input type="text" id="pur-billno" placeholder="e.g. RV0004630970" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Date</label><input type="date" id="pur-date" value="${todayStr()}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Mode</label><select id="pur-mode" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm"><option value="Bank">Bank</option><option value="Cash">Cash</option><option value="UPI">UPI</option></select></div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+              <div class="col-span-2 sm:col-span-5"><label class="block text-[11px] font-semibold mb-1">Product</label><select id="pur-prod" class="w-full p-2 rounded-lg border border-slate-300 text-xs bg-white">${prodOpts}</select></div>
+              <div class="sm:col-span-2"><label class="block text-[11px] font-semibold mb-1">Qty (Box)</label><input type="number" id="pur-qty" value="10" min="1" class="w-full p-2 rounded-lg border border-slate-300 text-xs bg-white" /></div>
+              <div class="sm:col-span-3"><label class="block text-[11px] font-semibold mb-1">${state.purchaseRateMode === 'inc' ? 'Rate/CS (Inc. Tax)' : 'Basic Rate'}</label><input type="number" step="0.01" id="pur-rate" placeholder="Auto" class="w-full p-2 rounded-lg border border-slate-300 text-xs bg-white" /></div>
+              <div class="col-span-2 sm:col-span-2"><button type="button" onclick="addPurchaseItem()" class="w-full py-2 rounded-lg bg-amber-600 text-white text-xs font-bold">+ Add</button></div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b text-slate-500"><tr><th class="p-2">Product</th><th class="p-2 text-center">Qty</th><th class="p-2 text-right">Taxable</th><th class="p-2 text-center">GST</th><th class="p-2 text-right">Rate/CS</th><th class="p-2 text-right">Total</th><th class="p-2"></th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.purchaseCart.length === 0 ? '<tr><td colspan="7" class="p-5 text-center text-slate-400">Add purchase items above.</td></tr>' : state.purchaseCart.map((it, idx) => `
+                    <tr>
+                      <td class="p-2 font-semibold">${it.name}</td>
+                      <td class="p-2 text-center">${it.qty}</td>
+                      <td class="p-2 text-right">${fmtRs(it.taxable)}</td>
+                      <td class="p-2 text-center">${it.gst}%</td>
+                      <td class="p-2 text-right">${fmtRs(it.rateIncTax)}</td>
+                      <td class="p-2 text-right font-bold">${fmtRs(it.total)}</td>
+                      <td class="p-2 text-center"><button onclick="state.purchaseCart.splice(${idx},1); renderApp()" class="text-rose-500"><i class="fa-solid fa-trash"></i></button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Paid Amount (₹)</label><input type="number" id="pur-paid" value="${finalTotal}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+              <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 text-xs space-y-1">
+                <div class="flex justify-between"><span>Taxable:</span><span>Rs. ${fmtRs(totalTaxable)}</span></div>
+                <div class="flex justify-between"><span>CGST + SGST:</span><span>Rs. ${fmtRs(totalCgst + totalSgst)}</span></div>
+                <div class="flex justify-between"><span>Round Off:</span><span>${roundOff >= 0 ? '+' : ''}${roundOff.toFixed(2)}</span></div>
+                <div class="flex justify-between text-base font-extrabold text-amber-900 border-t border-amber-200 pt-1"><span>Total:</span><span>${fmt(finalTotal)}</span></div>
+                <button onclick="savePurchase()" class="w-full mt-2 py-2.5 rounded-xl bg-amber-600 text-white font-bold text-sm">Save Purchase & Add Stock</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+            <div class="p-4 border-b font-bold text-sm">Purchase History (${state.data.purchases.length})</div>
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500"><tr><th class="p-3">Date</th><th class="p-3">Bill No</th><th class="p-3">Supplier</th><th class="p-3 text-right">Total</th><th class="p-3 text-right">Pending</th><th class="p-3 text-center">Action</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.data.purchases.slice().reverse().map(p => `
+                  <tr>
+                    <td class="p-3">${p.date}</td>
+                    <td class="p-3 font-semibold">${p.billNo}</td>
+                    <td class="p-3">${p.supplierName}</td>
+                    <td class="p-3 text-right font-bold">${fmt(p.grandTotal)}</td>
+                    <td class="p-3 text-right text-rose-600">${fmt(p.pendingAmount)}</td>
+                    <td class="p-3 text-center"><button onclick="deletePurchase('${p.id}')" class="text-rose-500"><i class="fa-solid fa-trash"></i></button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      window.addPurchaseItem = function () {
+        const p = state.data.products.find(x => x.id === document.getElementById('pur-prod').value);
+        if (!p) return;
+        const qty = Number(document.getElementById('pur-qty').value || 1);
+        const rawRate = document.getElementById('pur-rate').value;
+        const entered = rawRate ? Number(rawRate) : Number(p.purchaseRate);
+        const basicRate = state.purchaseRateMode === 'inc' ? (entered / (1 + Number(p.gst) / 100)) : entered;
+        state.purchaseCart.push({ productId: p.id, name: p.name, hsn: p.hsn, qty, basicRate, gst: Number(p.gst) });
+        renderApp();
+      };
+
+      window.savePurchase = function () {
+        if (state.purchaseCart.length === 0) { showToast('Add items first.', 'error'); return; }
+        const sup = state.data.suppliers.find(s => s.id === document.getElementById('pur-sup').value);
+        const billNo = document.getElementById('pur-billno').value.trim() || ('PUR-' + (state.data.purchases.length + 1));
+        const date = document.getElementById('pur-date').value || todayStr();
+        const mode = document.getElementById('pur-mode').value;
+        let grand = 0;
+        const items = state.purchaseCart.map(it => {
+          const tx = it.qty * it.basicRate;
+          const total = tx * (1 + it.gst / 100);
+          grand += total;
+          return { ...it, taxable: tx, total, rateIncTax: total / it.qty };
+        });
+        const grandTotal = Math.round(grand);
+        const paidAmount = Number(document.getElementById('pur-paid').value || 0);
+        const pendingAmount = Math.max(0, grandTotal - paidAmount);
+
+        state.data.purchases.push({ id: uid('pur'), billNo, date, supplierId: sup ? sup.id : '', supplierName: sup ? sup.name : 'Supplier', items, grandTotal, paidAmount, pendingAmount, mode });
+        items.forEach(it => {
+          const p = state.data.products.find(x => x.id === it.productId);
+          if (p) { p.purchaseStock = Number(p.purchaseStock || 0) + Number(it.qty); p.purchaseRate = Number(it.rateIncTax.toFixed(2)); }
+        });
+        state.purchaseCart = [];
+        saveData(`Purchase ${billNo} saved & stock updated!`);
+      };
+
+      window.deletePurchase = async function (purId) {
+        const pur = state.data.purchases.find(x => x.id === purId);
+        if (!pur || !(await showConfirm('Delete Purchase', `Delete ${pur.billNo}? Purchased stock will be deducted.`))) return;
+        (pur.items || []).forEach(it => {
+          const p = state.data.products.find(x => x.id === it.productId);
+          if (p) p.purchaseStock = Math.max(0, Number(p.purchaseStock || 0) - Number(it.qty || 0));
+        });
+        state.data.purchases = state.data.purchases.filter(x => x.id !== purId);
+        saveData('Purchase deleted!');
+      };
+
+      // =======================================================================
+      // 13. MODULE 7: EXPENSES
+      // =======================================================================
+      const EXP_CATS = ['Godown Rent', 'Salary', 'Fuel', 'Vehicle Maintenance', 'Loading / Unloading', 'Other Expenses'];
+
+      function renderExpenses() {
+        const tot = state.data.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        return `
+          <div class="flex justify-between items-center">
+            <div class="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold text-sm">Total Expenses: ${fmt(tot)}</div>
+            <button onclick="openExpenseModal()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">+ Add Expense</button>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500"><tr><th class="p-3">Date</th><th class="p-3">Category</th><th class="p-3">Notes</th><th class="p-3">Mode</th><th class="p-3 text-right">Amount</th><th class="p-3"></th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.data.expenses.slice().reverse().map(e => `
+                  <tr>
+                    <td class="p-3">${e.date}</td>
+                    <td class="p-3 font-semibold">${e.category}</td>
+                    <td class="p-3 text-slate-500">${e.notes || '-'}</td>
+                    <td class="p-3">${e.mode}</td>
+                    <td class="p-3 text-right font-bold text-rose-600">${fmt(e.amount)}</td>
+                    <td class="p-3 text-center"><button onclick="deleteExpense('${e.id}')" class="text-rose-500"><i class="fa-solid fa-trash"></i></button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      window.openExpenseModal = function () {
+        openModal('Add Expense', `
+          <form onsubmit="saveExpense(event)" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Category</label><select id="exp-cat" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">${EXP_CATS.map(c => `<option>${c}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Amount (₹)</label><input type="number" id="exp-amt" required min="1" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Date</label><input type="date" id="exp-date" value="${todayStr()}" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Mode</label><select id="exp-mode" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm"><option>Cash</option><option>UPI</option><option>Bank</option></select></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Notes</label><input type="text" id="exp-note" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-semibold">${t('cancel')}</button><button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">${t('save')}</button></div>
+          </form>
+        `, 'max-w-md');
+      };
+
+      window.saveExpense = function (e) {
+        e.preventDefault();
+        state.data.expenses.push({
+          id: uid('exp'), date: document.getElementById('exp-date').value || todayStr(),
+          category: document.getElementById('exp-cat').value, amount: Number(document.getElementById('exp-amt').value || 0),
+          mode: document.getElementById('exp-mode').value, notes: document.getElementById('exp-note').value.trim()
+        });
+        closeModal();
+        saveData('Expense added!');
+      };
+
+      window.deleteExpense = async function (eid) {
+        if (!(await showConfirm('Delete Expense', 'Remove this expense entry?'))) return;
+        state.data.expenses = state.data.expenses.filter(x => x.id !== eid);
+        saveData('Expense deleted!');
+      };
+
+      // =======================================================================
+      // 14. MODULE 8: REPORTS & EXCEL (.CSV) EXPORT
+      // =======================================================================
+      function filterDate(arr) {
+        const td = todayStr(), mo = td.slice(0, 7);
+        if (state.reportFilter === 'today') return arr.filter(x => x.date === td);
+        if (state.reportFilter === 'month') return arr.filter(x => (x.date || '').startsWith(mo));
+        return arr;
+      }
+
+      function renderReports() {
+        const tabs = [
+          { id: 'sales', l: 'Sales' }, { id: 'pnl', l: 'Profit & Loss' }, { id: 'stock', l: 'Stock' },
+          { id: 'purchase', l: 'Purchase' }, { id: 'outstanding', l: 'Outstanding' }, { id: 'expense', l: 'Expenses' }
+        ];
+        let body = '';
+        if (state.reportTab === 'sales') {
+          const r = filterDate(state.data.invoices);
+          body = `<table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-3">Date</th><th class="p-3">Bill No</th><th class="p-3">Customer</th><th class="p-3 text-right">Total</th></tr></thead><tbody class="divide-y">${r.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.invoiceNo}</td><td class="p-3">${x.customerName}</td><td class="p-3 text-right font-bold">${fmt(x.grandTotal)}</td></tr>`).join('')}</tbody></table>`;
+        } else if (state.reportTab === 'pnl') {
+          const k = getKPIs();
+          body = `<div class="p-6 space-y-2 max-w-md text-sm"><div class="flex justify-between"><span>Total Sales:</span><b>${fmt(state.data.invoices.reduce((s, i) => s + i.grandTotal, 0))}</b></div><div class="flex justify-between text-rose-600"><span>Total Expenses:</span><b>-${fmt(state.data.expenses.reduce((s, e) => s + e.amount, 0))}</b></div><div class="flex justify-between text-lg font-extrabold border-t pt-2"><span>Net Profit:</span><span>${fmt(k.totalProfit)}</span></div></div>`;
+        } else if (state.reportTab === 'stock') {
+          body = `<table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-3">Product</th><th class="p-3 text-right">Closing</th><th class="p-3 text-right">Value</th></tr></thead><tbody class="divide-y">${state.data.products.map(p => `<tr><td class="p-3 font-semibold">${p.name}</td><td class="p-3 text-right">${getClosingStock(p)}</td><td class="p-3 text-right font-bold">${fmt(getClosingStock(p) * p.purchaseRate)}</td></tr>`).join('')}</tbody></table>`;
+        } else if (state.reportTab === 'purchase') {
+          const r = filterDate(state.data.purchases);
+          body = `<table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-3">Date</th><th class="p-3">Bill No</th><th class="p-3">Supplier</th><th class="p-3 text-right">Total</th></tr></thead><tbody class="divide-y">${r.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.billNo}</td><td class="p-3">${x.supplierName}</td><td class="p-3 text-right font-bold">${fmt(x.grandTotal)}</td></tr>`).join('')}</tbody></table>`;
+        } else if (state.reportTab === 'outstanding') {
+          const r = state.data.customers.map(c => ({ ...c, bal: getCustomerBalance(c.id) })).filter(c => c.bal > 0);
+          body = `<table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-3">Customer</th><th class="p-3">Mobile</th><th class="p-3 text-right">Pending</th></tr></thead><tbody class="divide-y">${r.map(x => `<tr><td class="p-3 font-semibold">${x.name}</td><td class="p-3">${x.mobile}</td><td class="p-3 text-right font-bold text-rose-600">${fmt(x.bal)}</td></tr>`).join('')}</tbody></table>`;
+        } else {
+          const r = filterDate(state.data.expenses);
+          body = `<table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-3">Date</th><th class="p-3">Category</th><th class="p-3 text-right">Amount</th></tr></thead><tbody class="divide-y">${r.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.category}</td><td class="p-3 text-right font-bold text-rose-600">${fmt(x.amount)}</td></tr>`).join('')}</tbody></table>`;
+        }
+
+        return `
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${tabs.map(tb => `<button onclick="state.reportTab='${tb.id}'; renderApp()" class="px-3.5 py-2 rounded-xl text-xs font-bold ${state.reportTab === tb.id ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}">${tb.l}</button>`).join('')}
+            </div>
+            <div class="flex gap-2">
+              <select onchange="state.reportFilter=this.value; renderApp()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <option value="all" ${state.reportFilter === 'all' ? 'selected' : ''}>All Time</option>
+                <option value="today" ${state.reportFilter === 'today' ? 'selected' : ''}>Today</option>
+                <option value="month" ${state.reportFilter === 'month' ? 'selected' : ''}>This Month</option>
+              </select>
+              <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"><i class="fa-solid fa-file-excel mr-1"></i> ${t('export_excel')}</button>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">${body}</div>
+        `;
+      }
+
+      window.exportCSV = function () {
+        let csv = '';
+        if (state.reportTab === 'sales') csv = 'Date,InvoiceNo,Customer,Total,Paid,Pending\n' + filterDate(state.data.invoices).map(r => `${r.date},${r.invoiceNo},"${r.customerName}",${r.grandTotal},${r.paidAmount},${r.pendingAmount}`).join('\n');
+        else if (state.reportTab === 'stock') csv = 'Product,Opening,Purchase,Sales,Return,Closing\n' + state.data.products.map(p => `"${p.name}",${p.openingStock},${p.purchaseStock},${p.salesStock},${p.returnStock},${getClosingStock(p)}`).join('\n');
+        else if (state.reportTab === 'outstanding') csv = 'Customer,Mobile,Pending\n' + state.data.customers.map(c => `"${c.name}",${c.mobile},${getCustomerBalance(c.id)}`).join('\n');
+        else if (state.reportTab === 'purchase') csv = 'Date,BillNo,Supplier,Total,Pending\n' + filterDate(state.data.purchases).map(r => `${r.date},${r.billNo},"${r.supplierName}",${r.grandTotal},${r.pendingAmount}`).join('\n');
+        else csv = 'Date,Category,Mode,Amount\n' + filterDate(state.data.expenses).map(r => `${r.date},"${r.category}",${r.mode},${r.amount}`).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        a.download = `Shlok_${state.reportTab}_${todayStr()}.csv`;
+        a.click();
+        showToast('Excel (.csv) exported!');
+      };
+
+      // =======================================================================
+      // 15. MODULE 9: PRODUCTS MASTER
+      // =======================================================================
+      function renderProducts() {
+        return `
+          <div class="flex justify-between items-center gap-3">
+            <input type="text" oninput="filterTable('prod-tbody', this.value)" placeholder="${t('search')}" class="flex-1 max-w-sm px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none" />
+            <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">+ Add Product</button>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500"><tr><th class="p-3">Product</th><th class="p-3 text-center">HSN</th><th class="p-3 text-right">MRP</th><th class="p-3 text-right">Purchase</th><th class="p-3 text-right">Wholesale</th><th class="p-3 text-right">Retail</th><th class="p-3 text-center">GST</th><th class="p-3 text-center">Action</th></tr></thead>
+              <tbody id="prod-tbody" class="divide-y divide-slate-100">
+                ${state.data.products.map(p => `
+                  <tr>
+                    <td class="p-3 font-semibold">${p.name}</td>
+                    <td class="p-3 text-center text-xs">${p.hsn}</td>
+                    <td class="p-3 text-right">${fmt(p.mrp)}</td>
+                    <td class="p-3 text-right">${fmt(p.purchaseRate)}</td>
+                    <td class="p-3 text-right font-semibold text-indigo-700">${fmt(p.wholesaleRate)}</td>
+                    <td class="p-3 text-right font-semibold text-emerald-700">${fmt(p.retailRate)}</td>
+                    <td class="p-3 text-center">${p.gst}%</td>
+                    <td class="p-3 text-center space-x-2">
+                      <button onclick="openProductModal('${p.id}')" class="text-indigo-600"><i class="fa-solid fa-pen"></i></button>
+                      <button onclick="deleteProduct('${p.id}')" class="text-rose-500"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      window.openProductModal = function (editId) {
+        const p = editId ? state.data.products.find(x => x.id === editId) : null;
+        openModal(p ? 'Edit Product' : 'Add Product', `
+          <form onsubmit="saveProduct(event,'${editId || ''}')" class="space-y-3">
+            <div class="grid grid-cols-3 gap-3">
+              <div class="col-span-2"><label class="block text-xs font-semibold mb-1">Name</label><input type="text" id="p-name" required value="${p ? p.name : ''}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">HSN</label><input type="text" id="p-hsn" value="${p ? p.hsn : '22021010'}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">MRP</label><input type="number" id="p-mrp" value="${p ? p.mrp : 0}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Purchase</label><input type="number" id="p-pur" value="${p ? p.purchaseRate : 0}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Wholesale</label><input type="number" id="p-who" value="${p ? p.wholesaleRate : 0}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Retail</label><input type="number" id="p-ret" value="${p ? p.retailRate : 0}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">GST %</label><select id="p-gst" class="w-full p-2.5 rounded-xl border text-sm">${[0,5,12,18,28,40].map(g => `<option value="${g}" ${p && p.gst === g ? 'selected' : ''}>${g}%</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Opening Stock</label><input type="number" id="p-open" value="${p ? p.openingStock : 0}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-semibold">${t('cancel')}</button><button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">${t('save')}</button></div>
+          </form>
+        `);
+      };
+
+      window.saveProduct = function (e, editId) {
+        e.preventDefault();
+        const ex = editId ? state.data.products.find(x => x.id === editId) : null;
+        const obj = {
+          id: editId || uid('p'), name: document.getElementById('p-name').value.trim(), hsn: document.getElementById('p-hsn').value.trim(),
+          unit: 'Box', mrp: Number(document.getElementById('p-mrp').value), purchaseRate: Number(document.getElementById('p-pur').value),
+          wholesaleRate: Number(document.getElementById('p-who').value), retailRate: Number(document.getElementById('p-ret').value),
+          gst: Number(document.getElementById('p-gst').value), openingStock: Number(document.getElementById('p-open').value),
+          purchaseStock: ex ? ex.purchaseStock : 0, salesStock: ex ? ex.salesStock : 0, returnStock: ex ? ex.returnStock : 0, lowStockAlert: 10
+        };
+        if (ex) state.data.products[state.data.products.findIndex(x => x.id === editId)] = obj;
+        else state.data.products.push(obj);
+        closeModal();
+        saveData('Product saved!');
+      };
+
+      window.deleteProduct = async function (pid) {
+        if (!(await showConfirm('Delete Product', 'Remove this product?'))) return;
+        state.data.products = state.data.products.filter(x => x.id !== pid);
+        saveData('Product deleted!');
+      };
+
+      // =======================================================================
+      // 16. MODULE 10 & 11: STAFF & SETTINGS
+      // =======================================================================
+      function renderStaff() {
+        return `
+          <div class="flex justify-between items-center">
+            <p class="text-sm text-slate-600">Staff PINs & Permissions</p>
+            <button onclick="openLockScreen()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"><i class="fa-solid fa-lock mr-1"></i> Lock / Switch Staff</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.data.staff.map(st => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <div class="flex justify-between items-center">
+                  <div><h4 class="font-bold">${st.name}</h4><p class="text-xs text-indigo-600">${st.role}</p></div>
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-xs font-bold">PIN: ${st.pin}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${['billing','stock','purchases','expenses','reports','settings'].map(pm => `
+                    <button onclick="toggleStaffPerm('${st.id}','${pm}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${st.permissions[pm] ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 text-slate-400'}">${pm}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      window.toggleStaffPerm = function (sid, pm) {
+        const st = state.data.staff.find(x => x.id === sid);
+        if (!st || st.role === 'Admin') { showToast('Admin always has full access.', 'info'); return; }
+        st.permissions[pm] = !st.permissions[pm];
+        saveData('Permission updated!');
+      };
+
+      function renderSettings() {
+        const s = state.data.settings;
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <h3 class="font-bold border-b pb-2">Business Profile</h3>
+              <form onsubmit="saveSettings(event)" class="space-y-3">
+                <div><label class="block text-xs font-semibold mb-1">Business Name</label><input type="text" id="set-name" value="${s.businessName}" required class="w-full p-2.5 rounded-xl border text-sm" /></div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold mb-1">GSTIN</label><input type="text" id="set-gst" value="${s.gstin}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+                  <div><label class="block text-xs font-semibold mb-1">FSSAI</label><input type="text" id="set-fssai" value="${s.fssai}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold mb-1">Mobile</label><input type="text" id="set-phone" value="${s.phone}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+                  <div><label class="block text-xs font-semibold mb-1">UPI ID</label><input type="text" id="set-upi" value="${s.upiId}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Address</label><input type="text" id="set-addr" value="${s.address}" class="w-full p-2.5 rounded-xl border text-sm" /></div>
+                <label class="flex items-center gap-2 text-xs font-semibold pt-1">
+                  <input type="checkbox" id="set-pinlock" ${s.pinLockEnabled ? 'checked' : ''} class="w-4 h-4" /> Require PIN Lock on App Startup (Default: 1234)
+                </label>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Save Profile</button>
+              </form>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <h3 class="font-bold border-b pb-2">EZO Bluetooth Printer & Backup</h3>
+              <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 flex justify-between items-center">
+                <div><p class="font-bold text-sm text-blue-900">${btPrinter.connected ? btPrinter.name : 'EZO Printer'}</p><p class="text-xs text-blue-700">Width: ${state.btPaperWidth}mm</p></div>
+                <button onclick="openBluetoothModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Manage</button>
+              </div>
+              <button onclick="downloadJSON()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold"><i class="fa-solid fa-download mr-1.5"></i> Download JSON Backup</button>
+              <label class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-upload"></i> Restore JSON Backup
+                <input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden" />
+              </label>
+              <button onclick="resetAllToZero()" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-sm font-semibold"><i class="fa-solid fa-rotate-right mr-1.5"></i> Reset All Data to 0</button>
+            </div>
+          </div>
+        `;
+      }
+
+      window.saveSettings = function (e) {
+        e.preventDefault();
+        const s = state.data.settings;
+        s.businessName = document.getElementById('set-name').value.trim();
+        s.gstin = document.getElementById('set-gst').value.trim();
+        s.fssai = document.getElementById('set-fssai').value.trim();
+        s.phone = document.getElementById('set-phone').value.trim();
+        s.upiId = document.getElementById('set-upi').value.trim();
+        s.address = document.getElementById('set-addr').value.trim();
+        s.pinLockEnabled = document.getElementById('set-pinlock').checked;
+        saveData('Settings saved!');
+      };
+
+      window.downloadJSON = function () {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' }));
+        a.download = `Shlok_Backup_${todayStr()}.json`;
+        a.click();
+        showToast('Backup downloaded!');
+      };
+
+      window.restoreJSON = function (e) {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          try {
+            const p = JSON.parse(ev.target.result);
+            if (p && p.products) { state.data = p; saveData('Backup restored!'); }
+          } catch (err) { showToast('Invalid JSON file.', 'error'); }
+        };
+        r.readAsText(f);
+      };
+
+      window.resetAllToZero = async function () {
+        if (!(await showConfirm('Reset All Data to 0', 'Clear all customers, invoices, purchases, expenses & set all stock to 0?'))) return;
+        state.data = getFreshData();
+        saveData('App reset to 0!');
+      };
+
+      // =======================================================================
+      // 17. SEARCH HELPERS & BOOT
+      // =======================================================================
+      window.filterTable = function (id, q) {
+        const s = q.toLowerCase();
+        document.querySelectorAll(`#${id} tr`).forEach(tr => { tr.style.display = tr.textContent.toLowerCase().includes(s) ? '' : 'none'; });
+      };
+      window.filterList = function (id, q) {
+        const s = q.toLowerCase();
+        Array.from(document.getElementById(id).children).forEach(el => { el.style.display = el.textContent.toLowerCase().includes(s) ? '' : 'none'; });
+      };
+
+      function renderApp() {
+        renderNav();
+        const main = document.getElementById('main-content');
+        const map = {
+          dashboard: renderDashboard, stock: renderStock, billing: renderBilling,
+          customers: renderCustomers, payments: renderPayments, purchases: renderPurchases,
+          expenses: renderExpenses, reports: renderReports, products: renderProducts,
+          staff: renderStaff, settings: renderSettings
+        };
+        main.innerHTML = (map[state.activeTab] || renderDashboard)();
+      }
+
+      window.state = state;
+      window.renderApp = renderApp;
+
+      renderApp();
+      updateBluetoothUI();
+      if (state.data.settings.pinLockEnabled) openLockScreen();
+    })();
+  </script>
+</body>
+</html>
